@@ -94,7 +94,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
 .dl{font-family:'Bebas Neue',sans-serif;font-size:.88rem;letter-spacing:1px;color:#aaa;display:block}
 .active-d .dl{color:var(--accent)}
 .dt{font-size:.6rem;color:#aaa;display:block}
-.dtype{font-size:.5rem;text-transform:uppercase;letter-spacing:.5px;color:#777;display:block;margin-top:0}
+.dtype{font-size:.5rem;text-transform:uppercase;letter-spacing:.5px;color:#8f8f8f;display:block;margin-top:0}
 
 /* ── MAIN CONTENT ── full width both columns */
 .main{grid-column:1/3;grid-row:4;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;min-height:0}
@@ -484,6 +484,34 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
 @media (max-width:820px), (max-height:520px){
   .plan-switch a{font-size:.82rem;padding:7px 11px}
 }
+
+/* ══ SHARED FIXES: focus, finished rows, up-next, banner, tap sizes ══════ */
+.day-btn:focus-visible,.ex-row:focus-visible,.wk:focus-visible,.phase-dd-item:focus-visible,
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ex-row.done{opacity:1;background:rgba(168,255,64,.05)}
+.ex-row.done>div:first-child,.ex-row.done .ex-badge{opacity:.45}
+.ex-row.done .ex-name::before{content:'\2713  ';color:var(--f-color);text-decoration:none;display:inline-block;margin-right:.3em}
+.mc-item.done{opacity:.45}
+.ex-row.next{border-color:var(--accent);background:rgba(232,255,0,.07);box-shadow:inset 4px 0 0 var(--accent)}
+.ex-row.next .ex-name::after{content:'UP NEXT';margin-left:.6em;padding:1px 7px;border-radius:8px;background:var(--accent);color:#000;
+  font-family:'Barlow Condensed',sans-serif;font-size:.62em;font-weight:800;letter-spacing:1.5px;vertical-align:middle;display:inline-block;white-space:nowrap}
+.program-done{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-shrink:0;
+  background:rgba(232,255,0,.08);border:1px solid var(--accent);border-radius:8px;padding:.55rem .8rem}
+.program-done b{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:1.3rem;letter-spacing:2px;color:var(--accent);display:block;line-height:1}
+.program-done span{font-size:.8rem;color:#ccc}
+.program-done button{flex-shrink:0;background:var(--accent);color:#000;border:none;border-radius:6px;padding:.5rem .9rem;cursor:pointer;
+  font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:1px;font-size:.85rem;text-transform:uppercase}
+@media (min-width:1600px){
+  .program-done b{font-size:2rem}
+  .program-done span{font-size:1.1rem}
+  .program-done button{font-size:1.15rem;padding:.7rem 1.2rem}
+}
+@media (max-width:820px), (max-height:520px){
+  .plan-switch a{min-height:44px;display:flex;align-items:center}
+  .icon-btn{min-height:44px}
+  .day-btn{min-height:48px}
+  .phase-dropdown-btn{min-height:44px}
+}
 </style>
 </head>
 <body>
@@ -547,15 +575,15 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
       </div>
       <div id="currentStartDisplay" style="font-size:.72rem;color:#888;font-family:'Barlow Condensed',sans-serif"></div>
     </div>
-    <button class="drawer-btn" onclick="saveStartDate()" style="border-color:var(--accent);color:var(--accent);font-size:.95rem;padding:.65rem">💾 SAVE START DATE</button>
-    <button class="drawer-btn" id="startProgramBtn" onclick="startProgramToday()" style="font-size:.95rem;padding:.65rem">🚀 START PROGRAM TODAY (Week 1)</button>
+    <button class="drawer-btn" onclick="saveStartDate()" style="border-color:var(--accent);color:var(--accent);font-size:.95rem;padding:.65rem">SAVE START DATE</button>
+    <button class="drawer-btn" id="startProgramBtn" onclick="startProgramToday()" style="font-size:.95rem;padding:.65rem">START PROGRAM TODAY (Week 1)</button>
     <button class="drawer-btn" onclick="resetProgram()" style="border-color:var(--hot);color:var(--hot);font-size:.95rem;padding:.65rem">↺ RESET PROGRAM TO WEEK 1</button>
   </div>
   <div class="drawer-section">
     <div class="drawer-section-title">Workout Controls</div>
-    <button class="drawer-btn danger" id="skipBtn" onclick="toggleSkip()">Skip Today</button>
+    <button class="drawer-btn danger" id="skipBtn" onclick="toggleSkip()">Skip Day</button>
     <button class="drawer-btn" onclick="resetWorkout()">Reset Today's Progress</button>
-    <button class="drawer-btn" id="deloadBtn" onclick="toggleDeload()">⚡ Deload Mode: Off</button>
+    <button class="drawer-btn" id="deloadBtn" onclick="toggleDeload()">Deload Mode: Off</button>
   </div>
 </div>
 
@@ -606,7 +634,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
       <div class="date-str" id="dateStr"></div>
       <div class="hdr-actions">
         <nav class="plan-switch" aria-label="Training plan"><a href="index.html" class="on" aria-current="page">Lifting</a><a href="hyrox.html">HYROX</a><a href="garage.html">Garage</a></nav>
-        <button class="icon-btn" onclick="openSettings()">⚙️ Settings</button>
+        <button class="icon-btn" onclick="openSettings()">Settings</button>
       </div>
     </div>
   </div>
@@ -672,7 +700,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
           <input class="cfg-input" type="number" id="cfgSets" value="8" min="1" max="20" onchange="updateTimerConfig()">
         </div>
       </div>
-      <button class="end-workout-btn" onclick="triggerEndWorkout()">🏆 END WORKOUT</button>
+      <button class="end-workout-btn" onclick="triggerEndWorkout()">END WORKOUT</button>
     </div>
   </div>
 
@@ -944,7 +972,7 @@ function parseLocalDate(str) {
 
 function getWeekFromStart(startDateStr) {
   if(!startDateStr) return 1;
-  var start = parseLocalDate(startDateStr);
+  var start = mondayOf(parseLocalDate(startDateStr));
   var now = new Date();
   var diff = Math.floor((now - start) / (7*24*3600*1000));
   return Math.min(Math.max(1, diff+1), 12);
@@ -1194,10 +1222,10 @@ function renderPhase(){
   document.getElementById('cpiTitle').textContent=phNames[ph];
   document.getElementById('cpiDesc').textContent=PHASE_DESCS[ph];
   const db=document.getElementById('deloadBtn');
-  db.textContent='⚡ Deload Mode: '+(state.deload?'ON':'Off');
+  db.textContent='Deload Mode: '+(state.deload?'ON':'Off');
   db.className='drawer-btn'+(state.deload?' deload-on':'');
   const skipKey=state.week+'-'+state.day;
-  document.getElementById('skipBtn').textContent=state.skipped[skipKey]?'Undo Skip Today':'Skip Today';
+  document.getElementById('skipBtn').textContent=skipLabel();
 }
 
 function toggleSkip(){const k=state.week+'-'+state.day;state.skipped[k]=!state.skipped[k];saveState();renderAll();}
@@ -1214,13 +1242,15 @@ function renderWorkout(){
       '<div class="rest-msg">Recovery is part of the program. Sleep well, eat well, and come back strong.</div>'+
       '<div style="margin-top:1rem;font-family:Barlow Condensed,sans-serif;font-size:.9rem;letter-spacing:2px;color:var(--accent);text-transform:uppercase">Next training day: '+nextDay+'</div>'+
     '</div>';
+    autoConfigTimer({fmt:'fortime'});
     return;
   }
   if(state.skipped[week+'-'+day]){
     area.innerHTML='<div class="rest-screen">'+
       '<div class="rest-big">SKIPPED</div>'+
-      '<div class="rest-msg">Today is marked as skipped. Open Settings and tap "Undo Skip Today" to bring the workout back.</div>'+
+      '<div class="rest-msg">This day is marked as skipped. Missed a session? Do the next one in order. Open Settings and tap "Undo Skip" to bring it back.</div>'+
     '</div>';
+    autoConfigTimer({fmt:'fortime'});
     return;
   }
   const ph=getPhase(week),sub=getPhSub(week),phk=phKey(week);
@@ -1251,7 +1281,6 @@ function renderWorkout(){
       '<div class="wtitle">'+(TITLE_MAP[day]||day)+'</div>'+
       '<div class="wmeta">'+
         '<span class="chip ac">'+(deload?'Deload':phNames[ph])+'</span>'+
-        '<span class="chip">W'+week+'</span>'+
         '<span class="chip">'+INTENSITY[week-1]+'% intensity</span>'+
       '</div></div>'+
     '<div class="cols">'+
@@ -1265,7 +1294,7 @@ function renderWorkout(){
         '</div></div>'+
     '</div>'+
     '<div class="prog-bar">'+
-      '<span class="prog-lbl">Today</span>'+
+      '<span class="prog-lbl">'+doneCount+' of '+totalEx+' done</span>'+
       '<div class="bar-track"><div class="bar-fill" style="width:'+pct+'%"></div></div>'+
       '<span class="prog-pct">'+pct+'%</span>'+
     '</div>';
@@ -1669,6 +1698,64 @@ function closeCelebration() {
     ctx.clearRect(0,0,canvas.width,canvas.height);
   }
 }
+
+// ── SHARED FIXES ─────────────────────────────────────────────────────────────
+// Full day name, for the Skip button label
+function fullDayName(k){return {Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'}[k]||'Day';}
+function skipLabel(){return state.skipped[state.week+'-'+state.day]?'Undo Skip ('+fullDayName(state.day)+')':'Skip '+fullDayName(state.day);}
+// Weeks count from the Monday of the week the program started
+function mondayOf(d){var m=new Date(d.getFullYear(),d.getMonth(),d.getDate());m.setDate(m.getDate()-((m.getDay()+6)%7));return m;}
+var PROGRAM_WEEKS=document.title.indexOf('HYROX')>=0?24:12;
+function programFinished(){
+  if(!state.programStart||state.weekOverride)return false;
+  var start=mondayOf(parseLocalDate(state.programStart));
+  return Math.floor((new Date()-start)/(7*24*3600*1000))>=PROGRAM_WEEKS;
+}
+(function(){
+  // Re-drawing the workout (ticking a row, notes, Done) must not reset a running timer:
+  // only re-apply the day's timer preset when the preset or the day actually changes.
+  var lastTimerKey=null,applyTimer=autoConfigTimer;
+  autoConfigTimer=function(){
+    var k=JSON.stringify(Array.prototype.slice.call(arguments))+'|'+state.week+'|'+state.day;
+    if(k===lastTimerKey)return;
+    lastTimerKey=k;
+    return applyTimer.apply(this,arguments);
+  };
+  // After every workout render: mark the next lift, show the program-complete banner
+  var drawWorkout=renderWorkout;
+  renderWorkout=function(){
+    drawWorkout.apply(this,arguments);
+    var skip=document.getElementById('skipBtn');
+    if(skip)skip.textContent=skipLabel();
+    var area=document.getElementById('workoutPanel');
+    var next=area.querySelector('.ex-row[data-key]:not(.done)');
+    if(next)next.classList.add('next');
+    if(programFinished()){
+      var b=document.createElement('div');
+      b.className='program-done';
+      b.innerHTML='<div><b>Program complete</b><span>You finished all '+PROGRAM_WEEKS+' weeks. Start a new round from Settings.</span></div>'+
+        '<button type="button" onclick="openSettings()">Settings</button>';
+      area.insertBefore(b,area.firstChild);
+    }
+  };
+  // TV remote / keyboard: make the clickable tiles focusable and operable with Enter or Space
+  var SEL='.day-btn,.ex-row[data-key],.wk,.phase-dd-item';
+  function tag(){document.querySelectorAll(SEL).forEach(function(el){if(!el.hasAttribute('tabindex')){el.tabIndex=0;el.setAttribute('role','button');}});}
+  new MutationObserver(tag).observe(document.body,{childList:true,subtree:true});
+  tag();
+  document.addEventListener('keydown',function(e){
+    var el=e.target;
+    if((e.key!=='Enter'&&e.key!==' ')||!el.matches||!el.matches(SEL))return;
+    e.preventDefault();
+    var sel='.'+el.classList[0]+['day','key','w'].map(function(k){return el.dataset[k]?'[data-'+k+'="'+el.dataset[k]+'"]':'';}).join('');
+    el.click();
+    // the click re-renders the tile: put focus back on its replacement
+    tag();
+    var again=document.querySelector(sel);
+    if(again&&again!==document.activeElement)again.focus();
+  });
+  renderAll();
+})();
 </script>
 </body>
 </html>
