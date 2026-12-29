@@ -131,8 +131,8 @@ function run(){
   K.music(true);K.audio();                                                        // both only allowed while the press still counts
   if(window.TV&&TV.on&&Show.setting('full')!==0&&TV.full)TV.full();                // only allowed while the press still counts
   return K.queue(function(){
-    var o=K.stage('tunnel','The tunnel: '+t.talk.t),n=o.night,end=o.skip,box=o.el.querySelector('.words'),ctx=K.audio(),opened=performance.now(),on=false,t0=0,plan=[],tick=0,go=0,src=null,said=[],file=[],phase='load';
-    var mute=!ctx||Show.setting('voice')===0,awake=mute,blocked=0,used=[],thumb=matchMedia('(pointer:coarse)').matches&&!(window.TV&&TV.on);
+    var o=K.stage('tunnel','The tunnel: '+t.talk.t+'. Press any key to '+(t.rest?'stop':'skip to the countdown')),n=o.night,end=o.skip,box=o.el.querySelector('.words'),ctx=K.audio(),opened=performance.now(),on=false,t0=0,plan=[],tick=0,go=0,src=null,said=[],file=[],phase='load';
+    var mute=!ctx||Show.setting('voice')===0,awake=mute,blocked=0,used=[];
     var clock=function(){return phase==='load'?(performance.now()-opened)/1000:on?ctx.currentTime-t0:(performance.now()-t0)/1000;};
     document.dispatchEvent(new CustomEvent('gym:tunnel'));                        // keeps the screen on
     var scene=new Scene(clock);
@@ -143,13 +143,12 @@ function run(){
     function put(html,cls){say.className='tn-say '+(cls||'');say.innerHTML=html;void say.offsetWidth;say.classList.add('in');}
     function card(){put('<b>'+esc(t.talk.t)+'</b>'+(t.talk.by&&!t.talk.n?'<span>'+esc(t.talk.by)+'</span>':''),'card');}
     function note(s,big){by.className='tn-by'+(big?' ask':'');if(by.textContent!==s)by.textContent=s;}
-    function hint(){return (thumb?'Tap':'Press any button')+(t.rest?' to stop':' to skip to the countdown');}
-    card();note(hint());
+    card();
 
     // The first press jumps to the countdown, the next one goes straight in. Back leaves without starting anything
     o.skip=function(leave){
       if(o.over)return;
-      if(leave!==true&&blocked>0){blocked=-1;K.audio();K.wake(1800).then(function(y){awake=true;if(y)note(hint());});}      // this press only lets the sound in
+      if(leave!==true&&blocked>0){blocked=-1;K.audio();K.wake(1800).then(function(y){awake=true;if(y)note('');});}      // this press only lets the sound in
       else if(leave===true||t.rest){left=true;end();}
       else if(phase==='load')hurry=true;
       else if(phase==='talk')jump();
@@ -208,7 +207,7 @@ function run(){
     function speak(){
       var lost=!mute&&!file[0]&&!file[1],len=t.talk.s,head=Math.max(lost?3.5:1.2,LEAD-(performance.now()-opened)/1000),stop=head+len;
       phase='talk';ctx=K.audio();on=K.live()&&!!(file[0]||file[1]);
-      if(on)note(hint());else note(mute?'Sound is turned off in Settings':lost?"The sound didn't load. Check the Wi-Fi":'This device is keeping the sound off',true);
+      if(on)note('');else note(mute?'Sound is turned off in Settings':lost?"The sound didn't load. Check the Wi-Fi":'This device is keeping the sound off',true);
       t0=on?ctx.currentTime+.06:performance.now();
       far.style.transitionDuration=(stop+4)+'s';o.el.classList.add('moving');
       scene.beat=on&&file[1]?function(){var c=clock();return (c-(t.rest?stop+1.2:go||stop+15)+0)*t.bpm/60/(t.bpm>120?2:1);}:null;
@@ -256,7 +255,7 @@ function run(){
         var s=(performance.now()-opened)/1000;
         if(o.over)return ok();
         if(blocked>0){
-          note((thumb?'Tap':'Press any button')+' to turn the sound on',true);
+          note((window.TV&&TV.on?'Press OK':matchMedia('(pointer:coarse)').matches?'Tap':'Click')+' for sound',true);
           if(performance.now()-blocked>12000){blocked=-1;awake=true;}             // nobody there: go on without it
         }else if(awake&&s>.7&&(left<=0||s>30||hurry&&(file[1]&&file[2]||s>8)))return ok();
         else if(s>2.5&&!hurry)note('Loading the sound');
