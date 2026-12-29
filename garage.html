@@ -201,9 +201,8 @@
     <button class="end-workout-btn" onclick="triggerEndWorkout()">End workout</button>
   </aside>
 
-  <footer class="quote-bar"><b>Built. Through. Joy.</b><p id="quoteLine"></p></footer>
+  <footer class="quote-bar"><b>Built. Through. Joy.</b><p id="quoteLine"></p><div class="ticker" id="ticker" hidden><div id="marqueeTrack"></div></div></footer>
 </div>
-<div id="marqueeTrack" hidden></div>
 <div class="mini-timer" id="miniTimer"><button type="button" class="mt-time" id="miniTime" aria-label="Go to the timer"></button><button type="button" class="mt-btn" id="miniStop">Pause</button></div>
 
 <script src="journal.js"></script>
@@ -587,9 +586,9 @@ function buildMarquee(){
   if(!track)return;
   var items='';
   for(var i=0;i<ALL_QUOTES.length;i++){
-    items+='<span class="marquee-item">'+ALL_QUOTES[i]+'</span><span class="marquee-sep">★</span>';
+    items+='<span class="marquee-item">'+ALL_QUOTES[i]+'</span><i class="marquee-sep"></i>';
   }
-  track.innerHTML=items+items;
+  track.innerHTML=items;
 }
 buildMarquee();
 
@@ -1319,6 +1318,7 @@ function programFinished(){
 <script src="log.js"></script>
 <script src="ghost.js"></script>
 <script src="start.js"></script>
+<script src="tunnel.js"></script>
 <script src="sync.js"></script>
 </body>
 </html>

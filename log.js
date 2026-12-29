@@ -201,7 +201,7 @@ function tell(what,detail){document.dispatchEvent(new CustomEvent(what,{detail:d
 document.addEventListener('gym:set',function(e){
   var d=e.detail,away=window.Sync&&Sync.tvElsewhere();
   if(!d.best)return;
-  Show.banner({best:true,small:'New best'+(d.was?', up from '+d.was:''),big:d.name+' '+d.text,sound:away?'':'record',say:away?null:['pr']});
+  Show.banner({best:true,small:'New best'+(d.was?', up from '+d.was:''),big:d.name+' '+d.text,sound:away?'':'record'});
 });
 
 // ── Times, rounds and distance ──
@@ -244,7 +244,7 @@ function openResult(btn){
     closeSheet();label();
     var faster=secs&&prev&&num(prev.secs)&&secs<Math.min.apply(null,before.map(function(b){return b.secs||1e9;}))&&(!r||r>=(prev.rounds||0))&&!cardio&&!/AMRAP/.test(sig+document.getElementById('timerFormatBadge').textContent);
     var more=r&&prev&&num(prev.rounds)&&r>Math.max.apply(null,before.map(function(b){return b.rounds||0;}))&&/AMRAP/.test(sig+document.getElementById('timerFormatBadge').textContent);
-    if(faster||more)Show.banner({best:true,small:faster?'New best time':'New best',big:faster?clock(secs):r+' rounds',sound:'record',say:['pr']});
+    if(faster||more)Show.banner({best:true,small:faster?'New best time':'New best',big:faster?clock(secs):r+' rounds',sound:'record'});
     else gymToast('Saved to History');
     tell('gym:result',{title:title,text:fmtResult(J.get(k)),best:!!(faster||more)});
   }

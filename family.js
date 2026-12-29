@@ -45,7 +45,7 @@ function check(first){
   if(document.querySelector('.sheet-wrap')){clearTimeout(timer);timer=setTimeout(check,800);return;}
   Show.setting('fam',today());
   if(first===true)return;                                      // it was already complete when this page opened
-  Show.whole({parts:order(),big:'Everyone moved today',say:window.Sync&&Sync.tvElsewhere()?null:['family']});
+  Show.whole({parts:order(),big:'Everyone moved today'});
 }
 function soon(){clearTimeout(timer);timer=setTimeout(check,700);}
 document.addEventListener('gym:family',soon);document.addEventListener('gym:journal',soon);
