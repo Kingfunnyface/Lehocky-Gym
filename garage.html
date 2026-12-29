@@ -887,7 +887,7 @@ function bwChart(range){
 }
 
 function weightCard(){
-  if(!BW.start)return '<div class="bw-card"><div class="z2-lbl">Body weight</div><div class="bw-msg">Set your start and goal weight once. They stay on this device.</div><button type="button" class="bw-open" onclick="openWeight()">Set weight goal</button></div>';
+  if(!BW.start)return '<div class="bw-card"><div class="z2-lbl">Body weight</div><div class="bw-msg">Set your start and goal weight once. '+(window.Sync&&Sync.on()?'Only your connected devices can read them.':'They stay on this device.')+'</div><button type="button" class="bw-open" onclick="openWeight()">Set weight goal</button></div>';
   var o=bwStats();
   return '<div class="bw-card"><div class="z2-lbl">Body weight</div>'+bwTiles(o)+'<div class="bw-msg">'+esc(o.msg)+'</div>'+
     '<button type="button" class="bw-open" onclick="openWeight()">Log weight</button></div>';
@@ -897,7 +897,7 @@ var bwRange='12wk',bwReturn=null;
 function renderWeight(){
   var el=document.getElementById('weightBody');
   if(!BW.start){
-    el.innerHTML='<div class="bw-msg">Enter where you are today and where you want to be in a year. Saved on this device only.</div><form class="bw-form" id="bwSetup" novalidate>'+
+    el.innerHTML='<div class="bw-msg">Enter where you are today and where you want to be in a year. '+(window.Sync&&Sync.on()?'Only your connected devices can read it.':'Saved on this device only.')+'</div><form class="bw-form" id="bwSetup" novalidate>'+
       '<label>Today\'s weight (lb)<input type="number" id="bwVal" inputmode="decimal" step="0.1"></label><label>Goal weight (lb)<input type="number" id="bwGoal" inputmode="decimal" step="0.1"></label>'+
       '<button type="submit" class="bw-open">Save goal</button></form><div class="bw-err" id="bwErr" role="alert"></div>';
     document.getElementById('bwSetup').addEventListener('submit',function(e){

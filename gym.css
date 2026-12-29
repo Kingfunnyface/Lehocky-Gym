@@ -57,7 +57,7 @@ button{cursor:pointer}
 .top-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:.9rem}
 .top-bar{display:flex;align-items:center;gap:.7rem}
 .plan-switch{display:flex;gap:.3rem;margin-right:auto}
-.plan-switch a{text-decoration:none;padding:.5rem 1rem;font-weight:700;font-size:1.25rem;color:var(--mute);border-bottom:.2rem solid transparent}
+.plan-switch a{text-decoration:none;padding:.5rem .85rem;font-weight:700;font-size:1.25rem;color:var(--mute);border-bottom:.2rem solid transparent}
 .plan-switch a:first-child{padding-left:0}.plan-switch a:first-child.on{margin-left:0}
 .plan-switch a:hover{color:var(--moon)}
 .plan-switch a.on{color:var(--moon);border-color:var(--lamp)}
@@ -581,6 +581,7 @@ button.fam-row:hover{background:var(--panel)}
 @keyframes up{from{opacity:0;transform:translateY(1.5rem)}}
 
 /* ── Small landscape tablet ── */
+@media (min-width:1181px) and (max-width:1500px){.top-bar{gap:.5rem}.plan-switch{gap:.1rem}.plan-switch a{padding:.5rem .55rem}}
 @media (min-width:821px) and (max-width:1180px){.top-bar{flex-wrap:wrap}.plan-switch{flex:1 1 100%}.top{gap:1rem}.crest-btn{width:9rem;height:9rem}.dl{display:block}.day-btn{padding-left:.4rem;padding-right:.2rem}}
 
 /* ── Phone and tablet portrait ── */

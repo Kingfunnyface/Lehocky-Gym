@@ -226,6 +226,9 @@ function refresh(){
 var later;document.addEventListener('gym:journal',function(){clearTimeout(later);later=setTimeout(function(){if(!pending)refresh();},400);});   // a set just came in from another device
 Crest.wax(Crest.header($('crestBtn')),0);
 refresh();
+// history.js runs before sync.js, so this waits for the page
+function kept(){$('keptWhere').textContent=window.Sync&&Sync.on()?'Everything here is on your connected devices. The online copy is locked, and only they can read it.':'Everything here stays on this device.';}
+document.addEventListener('DOMContentLoaded',kept);document.addEventListener('gym:sync',kept);
 var h=location.hash.slice(1);show(TABS.indexOf(h)>=0?h:'days');
 window.addEventListener('load',function(){setTimeout(function(){if(/^(moved|calCol)$/.test(document.activeElement.id))document.activeElement.blur();scrollTo(0,0);},0);});
 })();
