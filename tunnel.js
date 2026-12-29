@@ -186,24 +186,32 @@ function run(){
       plan.push([go,out]);
       if(!on)return;
       var a=t0+at,b=t0+go;
-      if(file[2])sound(file[2],a,.72).gain.setValueAtTime(1,b-.03);
+      if(file[2]){
+        var ten=sound(file[2],a,.56).gain;ten.setValueAtTime(1,b-.03);
+        if(file[1]){ten.setValueAtTime(1,b+.4);ten.linearRampToValueAtTime(.25,b+.8);}       // "go", then the song takes over
+      }
       if(!file[1])return;
       glide(wall.frequency,[[a-.2,tone],[a,1300],[b-.7,12000]]);
-      glide(vol.gain,[[a-.2,level],[a,.5],[b-.7,.62],[b-.42,.02]]);
+      glide(vol.gain,[[a-.2,level],[a,.42],[b-.7,.52],[b-.42,.02]]);
       vol.gain.setValueAtTime(.02,b-.03);vol.gain.linearRampToValueAtTime(1,b);
       wall.frequency.setValueAtTime(20000,b-.03);
     }
     function jump(){
       var c=clock(),at=c+.5;plan=[];phase='count';
-      if(on){hushAll(.25);said=[];if(file[1])song(ctx.currentTime+.05,t.drop-COUNT-.45,.4);}
-      countdown(at,.4,900);
+      if(on){hushAll(.25);said=[];if(file[1])song(ctx.currentTime+.05,t.drop-COUNT-.45,.34);}
+      countdown(at,.34,900);
     }
     // Go: the light takes the screen, the crest lands, the workout starts
     function crest(){
       box.innerHTML=window.Crest?'<div class="n-crest"></div>':'';if(window.Crest)box.querySelector('.n-crest').appendChild(Crest.svg('solid'));
     }
+    function pound(){                                                                  // every beat, or every other one when the song is faster than two and a half a second
+      var step=60/t.bpm*(t.bpm>145?2:1);o.el.style.setProperty('--beat',step+'s');o.el.classList.add('pound');
+      scene.beat=function(){return (clock()-go)/step;};
+      for(var q=step;q<2.6;q+=step)plan.push([go+q,function(){scene.kick=.85;}]);
+    }
     function out(){
-      phase='go';o.el.classList.remove('counting');crest();scene.lit=1;scene.want=5.5;if(!calm){n.flash=.85;o.el.classList.add('boom');}
+      phase='go';o.el.classList.remove('counting');crest();scene.lit=1;scene.want=5.5;if(!calm){n.flash=.85;o.el.classList.add('boom');if(on&&file[1])pound();}
       Start.enter();tail=on&&file[1]?file[1].duration-t.drop:0;
       plan.push([go+2.7,function(){end();}]);
     }
@@ -216,12 +224,12 @@ function run(){
       scene.beat=on&&file[1]?function(){var c=clock();return (c-(t.rest?stop+1.2:go||stop+15)+0)*t.bpm/60/(t.bpm>120?2:1);}:null;
       if(!t.rest&&!hurry){
         var ten=stop+.9;go=ten+COUNT;
-        if(on&&file[1]){song(t0,t.drop-go,.0001);var h=t0+head;glide(wall.frequency,[[t0,3000],[h-.7,3000],[h,520],[t0+stop,1700]]);glide(vol.gain,[[t0,.0001],[t0+.5,.8],[h-.7,.8],[h,.52],[t0+stop,.52]]);
-          if(file[3])sound(file[3],t0,.7);}
-        if(on&&file[0])sound(file[0],t0+head,.8);
+        if(on&&file[1]){song(t0,t.drop-go,.0001);var h=t0+head;glide(wall.frequency,[[t0,3000],[h-.7,3000],[h,520],[t0+stop,1700]]);glide(vol.gain,[[t0,.0001],[t0+.5,.68],[h-.7,.68],[h,.44],[t0+stop,.44]]);
+          if(file[3])sound(file[3],t0,.6);}
+        if(on&&file[0])sound(file[0],t0+head,.66);
         lines(head);
         plan.push([head+len*.5,function(){scene.lit=.62;scene.want=.9;}]);plan.push([head+len*.85,function(){scene.lit=.72;scene.want=1.2;}]);
-        countdown(ten,.52,1700);
+        countdown(ten,.44,1700);
       }else if(t.rest){
         if(on&&file[1]){song(t0,t.drop-stop-1.2,.0001);wall.frequency.value=9000;glide(vol.gain,[[t0,.0001],[t0+1.6,.8],[t0+Math.max(1.7,head-.5),.8],[t0+Math.max(2,head+.1),.5],[t0+stop,.5],[t0+stop+1.6,.95]]);}
         if(on&&file[0])sound(file[0],t0+head,.8);
@@ -229,8 +237,8 @@ function run(){
         plan.push([stop+1.2,function(){phase='go';o.el.classList.add('calm-crest');crest();scene.lit=1;}]);
         plan.push([stop+7,function(){if(on&&vol){var c=ctx.currentTime,q=vol.gain.value;vol.gain.cancelScheduledValues(c);glide(vol.gain,[[c,Math.max(.0001,q)],[c+3.5,.0001]]);}end();}]);
       }else{
-        if(on&&file[1])song(t0,t.drop-COUNT-.7,.4);
-        countdown(.7,.4,900);
+        if(on&&file[1])song(t0,t.drop-COUNT-.7,.34);
+        countdown(.7,.34,900);
       }
     }
     // Every sound comes in on its own, so a slow or missing one never silences the rest
