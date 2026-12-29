@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<script src="tv.js"></script>
+<title>Lehocky Gym — Phone and TV</title>
+<meta name="theme-color" content="#0f2126">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="gym.webmanifest">
+<link rel="stylesheet" href="gym.css">
+</head>
+<body>
+<div class="page page--connect"><main class="conn" id="conn"></main></div>
+<script src="journal.js"></script>
+<script src="crest.js"></script>
+<script src="show.js"></script>
+<script src="moved.js"></script>
+<script src="sync.js"></script>
+<script>
+(function(){
+"use strict";
+var box=document.getElementById('conn'),$=function(id){return document.getElementById(id);},arrived=Sync.parse(location.hash)?location.hash:'';
+if(location.hash)history.replaceState(null,'',location.pathname);           // the code never stays in the address bar
+var RULES=JSON.stringify({rules:{owner:{'.write':"data.exists() ? !newData.exists() && newData.parent().child('bye').val() === data.val() : newData.isString() && newData.val().length == 64"},bye:{'.write':"root.child('owner').exists() && newData.val() === root.child('owner').val()"},rooms:{$room:{'.read':"root.child('owner').val() === $room",'.write':"root.child('owner').val() === $room",items:{'.indexOn':['t'],$item:{'.validate':"newData.hasChildren(['t','c']) && newData.child('c').isString() && newData.child('c').val().length < 60000"}}}}}},null,2);
+var BACK='<a class="plain-btn" href="garage.html">Back to the gym</a>';
+var WHY={address:"That doesn't look like a database address. It ends in firebaseio.com or firebasedatabase.app, or use just the project name.",taken:'This database already belongs to a gym. Scan the QR code on a device that is connected.',refused:"That code isn't accepted anymore. Scan the one on the TV again.",link:'That link is missing its code. Scan the QR code again.',full:"This device is out of storage, so it can't keep the gym's history. Free some space and try again."};
+function why(e){return WHY[e.message]||"Couldn't reach the database. Check the name, the rules from step 3 and the internet, then try again.";}
+function copy(text,btn){
+  var done=function(){var t=btn.textContent;btn.textContent='Copied';setTimeout(function(){btn.textContent=t;},1800);};
+  if(navigator.clipboard)navigator.clipboard.writeText(text).then(done,function(){});
+}
+function setup(){
+  box.innerHTML='<section><h1>Connect phone and TV</h1><p class="lead">Log a set on your phone and it lands on the TV. The phone runs the clock, and both keep the same history.</p>'+
+    (Sync.preset()?'<button type="button" class="plain-btn main" id="cGo">Show the QR code</button>':
+    '<ol class="steps"><li><b>Make a free database.</b> On a computer or phone, open console.firebase.google.com, create a project and name it. Analytics can stay off.</li><li><b>Add the database.</b> In that project choose Realtime Database, then Create database. Pick United States and locked mode.</li><li><b>Set the rules.</b> Open its Rules tab, replace what\'s there with these, and publish. <button type="button" class="plain-btn" id="cRules">Copy the rules</button></li><li><b>Connect the TV first.</b> Open this page on the TV and enter the project name, exactly as shown in the database address.</li></ol>'+
+    '<label class="big-in">Project name or database address<input id="cDb" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="my-gym"></label><button type="button" class="plain-btn main" id="cGo">Connect this device</button>')+
+    '<p class="sheet-err" role="alert" id="cErr"></p>'+BACK+'</section><section class="aside"><h2>Already connected on the TV?</h2><p>Point this phone\'s camera at the QR code on the TV. If you use the gym from an icon on your home screen, open it there and paste the link here instead.</p><label class="big-in">Link from the TV<input id="cLink" autocomplete="off" spellcheck="false"></label><button type="button" class="plain-btn" id="cJoin">Use this link</button><h2>What gets stored</h2><p>Your sets, results, weigh-ins and names are locked on your device before they\'re sent. Only devices that scanned the code can read them.</p><details><summary>See the rules</summary><pre id="cPre"></pre></details></section>';
+  $('cPre').textContent=RULES;
+  if($('cRules'))$('cRules').onclick=function(){copy(RULES,this);};
+  $('cGo').onclick=function(){
+    var b=this,v=$('cDb')?$('cDb').value:'';b.disabled=true;$('cErr').textContent='';
+    if(Sync.parse(v)){arrived=v;confirmJoin();return;}
+    Sync.create(v).then(function(){if(matchMedia('(min-width:960px)').matches&&TV.guess)Show.setting('tv',1);connected();},function(e){b.disabled=false;$('cErr').textContent=why(e);});
+  };
+  $('cJoin').onclick=function(){if(Sync.parse($('cLink').value)){arrived=$('cLink').value;confirmJoin();}else $('cErr').textContent=WHY.link;};
+}
+function confirmJoin(){
+  var days={};Journal.all().forEach(function(x){days[x.d]=1;});var n=Object.keys(days).length;
+  box.innerHTML='<section><h1>Connect this device to the gym?</h1><p class="lead">'+(n?'The '+n+(n===1?' day':' days')+' logged here '+(n===1?'is':'are')+' added to what the gym already has. Nothing is lost.':'It gets the gym\'s history and becomes a remote for the TV.')+'</p>'+
+    '<div class="back-btns"><button type="button" class="plain-btn main" id="jTheirs">Connect</button>'+(n?'<button type="button" class="plain-btn" id="jMine">Connect and use this device\'s week</button>':'')+'<button type="button" class="plain-btn" id="jNo">Not now</button></div>'+
+    (n?'<p>Connect follows the week and check-offs on the TV. Choose the second button if this device has the right ones.</p>':'')+'<p class="sheet-err" role="alert" id="cErr"></p></section>';
+  function go(mine){
+    box.querySelectorAll('button').forEach(function(b){b.disabled=true;});
+    Sync.join(arrived,mine).then(function(){arrived='';connected(true);},function(e){box.querySelectorAll('button').forEach(function(b){b.disabled=false;});$('cErr').textContent=why(e);});
+  }
+  $('jTheirs').onclick=function(){go(false);};if($('jMine'))$('jMine').onclick=function(){go(true);};
+  $('jNo').onclick=function(){arrived='';if(Sync.on())connected();else setup();};
+}
+function ago(ms){var m=Math.round(ms/60000);return m<3?'here now':m<60?m+' minutes ago':m<1440?Math.round(m/60)+(Math.round(m/60)===1?' hour ago':' hours ago'):Math.round(m/1440)+(Math.round(m/1440)===1?' day ago':' days ago');}
+function connected(fresh){
+  box.innerHTML='<section class="qr-side"><div class="qr" id="qr" role="img" aria-label="QR code that connects another device"></div><p>Point a phone camera here to connect it. Anyone who scans this can see and change your training, so only show it to family.</p></section>'+
+    '<section><h1>'+(fresh?'You\'re connected':'Phone and TV')+'</h1><p class="lead" id="cStat"></p><h2>Devices</h2><ul class="devs" id="cDevs"></ul>'+
+    '<label class="switch"><input type="checkbox" id="cTv"'+(TV.on?' checked':'')+'><span>This is the gym TV</span></label>'+
+    '<div class="back-btns">'+BACK.replace('plain-btn','plain-btn main')+'<button type="button" class="plain-btn" id="cCopy">Copy the link</button><button type="button" class="plain-btn warn" id="cLeave">Disconnect this device</button></div>'+
+    '<details><summary>Erase the online copy</summary><p>Deletes everything stored in the database and disconnects this device. What\'s saved on each device stays.</p><button type="button" class="plain-btn warn" id="cErase">Erase it</button></details><p class="sheet-err" role="alert" id="cErr"></p></section>';
+  var s=document.createElement('script');s.src='qr.js';s.onload=function(){
+    var q=qrcode(0,'M');q.addData(Sync.link());q.make();var n=q.getModuleCount(),d='';
+    for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.isDark(r,c))d+='M'+c+' '+r+'h1v1h-1z';
+    $('qr').innerHTML='<svg viewBox="-4 -4 '+(n+8)+' '+(n+8)+'" shape-rendering="crispEdges"><path fill="#f5f0e1" d="M-4-4h'+(n+8)+'v'+(n+8)+'h-'+(n+8)+'z"/><path fill="#0f2126" d="'+d+'"/></svg>';
+  };document.body.appendChild(s);
+  $('cCopy').onclick=function(){copy(Sync.link(),this);};
+  $('cTv').onchange=function(){Show.setting('tv',this.checked?1:0);location.reload();};
+  $('cLeave').onclick=function(){
+    var b=this;b.disabled=true;
+    Sync.devices().then(function(l){return l.filter(function(d){return !d.me;}).length;},function(){return -1;}).then(function(others){
+      b.disabled=false;
+      var left=Sync.pending(),note=left?' '+left+(left===1?' change hasn\'t':' changes haven\'t')+' been sent yet and will only be on this device.':'';
+      if(others===0){
+        // Nobody else has the code. Leaving without giving the database up would lock everyone out of it
+        if(confirm('This is the only connected device, so the online copy is erased too. Everything stays saved here, and you can connect again whenever you like. Disconnect?'))Sync.erase().then(setup,function(){$('cErr').textContent="Couldn't reach the database, so this device is still connected.";});
+      }else if(confirm(others<0?'The database can\'t be reached right now. If no other device is connected, copy the link first, because the online copy can\'t be opened without it.'+note+' Disconnect anyway?':'Disconnect this device? Everything stays saved on it, but it stops sharing with the others.'+note)){Sync.leave();setup();}
+    });
+  };
+  $('cErase').onclick=function(){if(confirm('Erase the online copy for every device?'))Sync.erase().then(setup,function(){$('cErr').textContent="Couldn't reach the database. Nothing was erased.";});};
+  stat();
+}
+function stat(){
+  if(!$('cStat'))return;
+  var n=Sync.pending();
+  $('cStat').textContent={on:n?'Sending '+n+(n===1?' change':' changes')+'…':'Everything is up to date.',connecting:'Connecting…',offline:'No connection right now. Changes are kept and sent when it\'s back.',denied:'The database turned this device away. Check the rules, or scan the TV\'s code again.'}[Sync.status()]||'';
+  if(Sync.status()==='on')Sync.devices().then(function(l){
+    var u=$('cDevs');if(!u)return;u.innerHTML='';
+    l.forEach(function(x){var li=document.createElement('li'),b=document.createElement('b'),i=document.createElement('span');b.textContent=x.name+(x.me?' (this one)':'');i.textContent=ago(x.ago);li.appendChild(b);li.appendChild(i);u.appendChild(li);});
+  }).catch(function(){});
+}
+document.addEventListener('gym:sync',stat);setInterval(stat,8000);
+if(!Sync.works())box.innerHTML='<section><h1>Connect phone and TV</h1><p class="lead">This browser can\'t lock your data, so it can\'t connect. Open the gym from its https address.</p>'+BACK+'</section>';
+else if(arrived)confirmJoin();else if(Sync.on())connected();else setup();
+})();
+</script>
+</body>
+</html>
