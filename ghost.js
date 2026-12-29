@@ -133,7 +133,7 @@ function finish(){
   if(!ghost||over||!res)return;
   over=timerFormat!=='fortime';
   var d=timerFormat==='amrap'?mine.length-ghost.rounds:ghost.secs-t,by=timerFormat==='amrap'?Math.abs(Math.round(d*10)/10)+(Math.abs(d)===1?' round':' rounds'):clock(Math.abs(d)),who=name(ghost),away=window.Sync&&Sync.tvElsewhere();
-  if(d>0)Show.banner({best:true,small:res.secs?clock(res.secs):res.rounds+' rounds',big:by+(timerFormat==='amrap'?' more than ':' faster than ')+who,sound:away?'':'record',say:away||ghost.src==='goal'?null:[timerFormat==='amrap'?'more':'faster']});
+  if(d>0)Show.banner({best:true,small:res.secs?clock(res.secs):res.rounds+' rounds',big:by+(timerFormat==='amrap'?' more than ':' faster than ')+who,sound:away?'':'record'});
   else if(d<0)Show.banner({small:res.secs?clock(res.secs):res.rounds+(res.rounds===1?' round':' rounds'),big:by+(timerFormat==='amrap'?' fewer than ':' slower than ')+who,hold:6500});
   else Show.banner({small:'Same as '+who,big:timerFormat==='amrap'?ghost.rounds+' rounds':clock(t)});
 }

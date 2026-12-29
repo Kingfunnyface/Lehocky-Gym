@@ -24,9 +24,9 @@ document.addEventListener('DOMContentLoaded',function(){
     if(top()){if(!armed){armed=true;history.pushState({gym:1},'');}}
     else if(armed){armed=false;ignore++;history.back();}
   }
-  function close(){
+  function close(back){
     var s=document.querySelector('.stage:not(.play)');
-    if(s){if(window.Show&&Show.busy())Show.stop();else s.click();}
+    if(s){if(window.Show&&Show.busy())Show.stop(back);else s.click();}
     else if(document.querySelector('.sheet-wrap')&&window.Log)Log.closeSheet();
     else if(document.querySelector('.weight-modal.open'))closeWeight();
     else if(document.querySelector('.settings-drawer.open'))closeSettings();
@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded',function(){
     history.scrollRestoration='manual';
     var mo=new MutationObserver(check);mo.observe(document.body,{childList:true});
     document.querySelectorAll('.settings-drawer,.weight-modal').forEach(function(e){mo.observe(e,{attributes:true,attributeFilter:['class']});});
-    window.addEventListener('popstate',function(){if(ignore){ignore--;return;}if(armed){armed=false;close();}});
+    window.addEventListener('popstate',function(){if(ignore){ignore--;return;}if(armed){armed=false;close(true);}});
   }
 
   // ── Play/Pause runs the workout ──
@@ -122,6 +122,7 @@ document.addEventListener('DOMContentLoaded',function(){
   };
   function wanted(){
     if(document.hidden||!window.Start)return false;
+    if(document.querySelector('.stage.tunnel'))return true;
     // A workout nobody ended must not keep the screen on all day
     var q=Start.quiet()/60000;
     return Start.running()&&(q<(on?60:20)||window.timerRunning&&q<180)||!!document.querySelector('.stage.idle')&&q<45;
@@ -143,7 +144,7 @@ document.addEventListener('DOMContentLoaded',function(){
   }
   setInterval(awake,4000);
   document.addEventListener('gym:start',function(){if(on&&Show.setting('full')!==0)TV.full();setTimeout(awake,300);});
-  document.addEventListener('gym:end',awake);
+  document.addEventListener('gym:tunnel',awake);document.addEventListener('gym:end',awake);
 });
 
 // ── Opens fast, and opens with no internet ──

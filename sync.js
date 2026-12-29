@@ -307,7 +307,7 @@ function hear(kind,x,t){
 function text(v,n){return typeof v==='string'?v.slice(0,n):'';}
 function flash(x){
   var night=document.querySelector('.stage.idle');if(night)Show.stop();
-  Show.banner({best:!!x.best,small:x.best?'New best'+(x.was?', up from '+text(x.was,40):''):text(x.name,60),big:(x.best?text(x.name,60)+' ':'')+text(x.text,40),sound:x.best?'record':'',say:x.best?['pr']:null});
+  Show.banner({best:!!x.best,small:x.best?'New best'+(x.was?', up from '+text(x.was,40):''):text(x.name,60),big:(x.best?text(x.name,60)+' ':'')+text(x.text,40),sound:x.best?'record':''});
 }
 var FILES={lifting:'index.html',hyrox:'hyrox.html',garage:'garage.html'};
 function obey(x,again){
@@ -320,9 +320,10 @@ function obey(x,again){
     if(!again){var n=0,t=setInterval(function(){if(!document.querySelector('.stage')&&!Show.busy()||++n>40){clearInterval(t);obey(x,true);}},100);return;}
   }
   if(x.do==='plan'&&x.p===plan())return;
-  if(x.do==='plan'||x.do==='begin'&&x.p!==plan()){if(FILES[x.p])location.href=FILES[x.p]+(x.do==='begin'&&d?'#go-'+d:'');return;}
+  var show={begin:'#go-',tunnel:'#tunnel-'}[x.do];
+  if(x.do==='plan'||show&&x.p!==plan()){if(FILES[x.p])location.href=FILES[x.p]+(show&&d?show+d:'');return;}
   if(!plan())return;
-  if(x.do==='begin'){if(d&&state.day!==d){state.day=d;renderAll();}setTimeout(Start.begin,200);}
+  if(show){if(d&&state.day!==d){state.day=d;renderAll();}setTimeout(x.do==='begin'?Start.begin:Tunnel.run,200);}
   else if(x.do==='end')Start.end();
   else if(x.do==='start'){if(!timerRunning)timerStart();}
   else if(x.do==='pause'){if(timerRunning){if(timerFormat==='fortime')timerStop();else timerPause();}}
@@ -351,7 +352,7 @@ function remote(){
     '<h3 class="rm-rest">Rest</h3><div class="rm-row rm-rest">'+[60,90,120,180].map(function(n){return '<button type="button" data-n="'+n+'">'+fmtTime(n).replace(/^0/,'')+'</button>';}).join('')+'</div>'+
     '<h3>Day</h3><div class="rm-row rm-days">'+J.DAYS.map(function(d){return '<button type="button" data-d="'+d+'">'+d+'</button>';}).join('')+'</div>'+
     '<h3>Plan</h3><div class="rm-row">'+[['lifting','Lifting'],['hyrox','HYROX'],['garage','Garage']].map(function(p){return '<button type="button" data-p="'+p[0]+'">'+p[1]+'</button>';}).join('')+'</div>'+
-    '<div class="rm-row"><button type="button" id="rmWork"></button><button type="button" data-do="night">Night screen</button></div><p class="rm-note" id="rmNote"></p>');
+    '<div class="rm-row"><button type="button" id="rmWork"></button><button type="button" id="rmTunnel">The tunnel</button><button type="button" data-do="night">Night screen</button></div><p class="rm-note" id="rmNote"></p>');
   var $=function(id){return box.querySelector('#'+id);};
   function set(el,t){if(el.textContent!==t)el.textContent=t;}
   function draw(){
@@ -362,7 +363,7 @@ function remote(){
     set($('rmBadge'),x.badge||'');set($('rmTime'),x.face||(x.plan?fmtTime(s||0):'0:00'));set($('rmSub'),x.sub||'');
     set($('rmGo'),x.show?'Skip':x.run?'Pause':'Start');$('rmRound').hidden=x.rounds===null||x.rounds===undefined;
     set($('rmRound'),'Round done'+(x.rounds?' ('+x.rounds+')':''));
-    set($('rmWork'),x.start?'Start workout':'End workout');
+    set($('rmWork'),x.start?'Start workout':'End workout');if($('rmTunnel').hidden!==!!x.start)$('rmTunnel').hidden=!!x.start;       // starting goes through the tunnel anyway
     box.querySelectorAll('.rm-rest').forEach(function(e){e.hidden=x.plan==='hyrox';});      // that page has no rest timer
     box.querySelectorAll('[data-d]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.d===x.day);});
     box.querySelectorAll('[data-p]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.p===x.plan);});
@@ -376,6 +377,7 @@ function remote(){
     if(d.do)send({do:d.do});else if(d.n)send({do:'rest',n:+d.n});else if(d.d)send({do:'day',d:d.d});else if(d.p)send({do:'plan',p:d.p});
     else if(b.id==='rmGo')send({do:x.show?'skip':x.run?'pause':'start'});
     else if(b.id==='rmRound')send({do:'round'});
+    else if(b.id==='rmTunnel')send({do:'tunnel',p:x.plan||'lifting',d:x.day});
     else if(b.id==='rmWork')send(x.start?{do:'begin',p:x.plan,d:x.day}:{do:'end'});
   });
 }

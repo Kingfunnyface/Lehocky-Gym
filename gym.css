@@ -415,14 +415,14 @@ a.drawer-btn{display:flex;align-items:center;justify-content:center;text-decorat
 .file-btn:focus-within{outline:.2rem solid var(--lamp);outline-offset:.15rem}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-/* ── The show: walk-in, takeovers, banner and night screen ── */
+/* ── The show: the tunnel, takeovers, banner and night screen ── */
 .stage.night{background:#050d10;overflow:hidden;gap:0}
 .stage.night.open{background:transparent;pointer-events:none}
 .stage .night-cv,.stage .spray{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .stage.night .words{position:absolute;inset:0}
 .boom .night-cv{animation:boom .45s cubic-bezier(.2,.8,.3,1)}
 @keyframes boom{0%{transform:scale(1.06)}30%{transform:scale(1.02) translate(.6%,-.5%)}60%{transform:scale(1.01) translate(-.4%,.3%)}}
-/* the mark stands above, big words stand on the waterline (66% down) and lie mirrored in the water */
+/* the mark stands above, everything else on the waterline (66% down) */
 .stage.night .n-mark{position:absolute;left:0;right:0;top:4.5%;height:35%;display:flex;justify-content:center;pointer-events:none}
 .n-mark .crest,.n-crest .crest,.k-crest .crest{width:auto;height:100%;aspect-ratio:1}.stage.open .n-mark{display:none}
 .stage.night .n-mark.small{top:3%;height:20%}
@@ -430,14 +430,21 @@ a.drawer-btn{display:flex;align-items:center;justify-content:center;text-decorat
 .n-crest{position:absolute;left:0;right:0;top:50%;height:min(82vh,92vw);transform:translateY(-50%);display:flex;justify-content:center}
 .n-crest .crest{aspect-ratio:1120/1140;animation:slam .42s cubic-bezier(.2,.9,.3,1) both}
 @keyframes slam{from{opacity:0;transform:scale(1.7)}}
-.w-up,.w-down{position:absolute;left:0;right:0;display:flex;flex-direction:column;align-items:center}
-.w-up{bottom:33.6%}.w-down{top:67%;transform:translateY(62%) scaleY(-.62);transform-origin:50% 0;opacity:.32;-webkit-mask-image:linear-gradient(transparent 10%,#000);mask-image:linear-gradient(transparent 10%,#000)}
-.walkin b{display:block;font-weight:900;font-stretch:125%;line-height:.8;letter-spacing:-.035em;white-space:nowrap;font-size:min(22vh,calc(128vw / var(--len)));color:var(--moon);text-shadow:0 .1em .5em rgba(5,13,16,.55)}
-.w-down b{text-shadow:none}
-.w-small{font-weight:700;font-size:min(4.6vh,5.4vw);margin-bottom:1.6vh;text-shadow:0 .1em .6em #050d10;padding:0 1rem}
-.words.hit .w-up{animation:land .5s cubic-bezier(.15,1.1,.3,1) both}.words.hit .w-down{animation:mirror .7s .1s ease-out both}
-@keyframes land{0%{opacity:0;transform:scale(1.55)}55%{opacity:1}100%{transform:none}}
-@keyframes mirror{from{opacity:0}}
+/* ── The tunnel: the crest waits at the far end, his words stand on the water ── */
+.tn-crest{position:absolute;left:50%;top:40%;width:44vh;height:44vh;margin:-22vh 0 0 -22vh;transform:scale(.3);transition:transform 40s cubic-bezier(.3,0,.7,1),opacity .3s!important}
+.tn-crest .crest{width:100%;height:100%}.moving .tn-crest{transform:scale(.78)}.counting .tn-crest{opacity:0}
+.tn-shade{position:absolute;left:0;right:0;bottom:0;height:52%;background:linear-gradient(transparent,rgba(5,13,16,.8) 45%,#050d10)}.counting .tn-shade{opacity:0}
+.tn-say{position:absolute;left:0;right:0;bottom:12%;height:30%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 5vw;color:var(--moon)}
+.tn-say b{display:block;font-weight:900;font-stretch:118%;font-size:min(9.6vh,7.4vw);line-height:1.02;letter-spacing:-.025em;max-width:88vw;text-wrap:balance;text-shadow:0 .08em .6em #050d10}
+.tn-say span{font-weight:700;font-size:min(4.4vh,5vw);margin-top:1.6vh;color:#cdd9d4}
+.tn-say.card b{font-size:min(12vh,8.4vw)}
+.tn-say.in b,.tn-say.in span{animation:spoken .22s ease-out both}
+@keyframes spoken{from{opacity:0;transform:scale(.965)}}
+.tn-by{position:absolute;left:0;right:0;bottom:4.6%;font-weight:600;font-size:min(3.3vh,4vw);color:#a9bdb9;padding:0 1rem}
+.tn-num{position:absolute;left:0;right:0;top:46%;height:0;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.tn-num b{font-weight:900;font-stretch:125%;font-size:min(74vh,52vw);line-height:.8;letter-spacing:-.06em;color:var(--moon);text-shadow:0 0 .12em rgba(5,13,16,.7);animation:rush 1s linear both}
+@keyframes rush{0%{opacity:0;transform:scale(.25)}14%{opacity:1;transform:scale(.94)}72%{opacity:1;transform:scale(1.04)}100%{opacity:0;transform:scale(1.7)}}
+.calm-crest .n-crest .crest{animation:fade 1.6s both}.calm-crest .n-crest .crest{opacity:0}
 /* takeover: the thing itself stands on the waterline, under the mark */
 .takeover .words{display:block}
 .t-art{position:absolute;left:0;right:0;bottom:33.2%;height:40%;display:flex;justify-content:center;animation:surface 1.3s .25s cubic-bezier(.2,.8,.2,1) both}
@@ -476,6 +483,12 @@ a.drawer-btn{display:flex;align-items:center;justify-content:center;text-decorat
 /* ── Start, ghost race ── */
 .end-workout-btn.start{background:var(--jade);border-color:var(--jade);color:var(--ink);min-height:4.4rem;font-weight:800;font-size:calc(1.75rem*var(--tx,1));font-stretch:112%}
 .end-workout-btn.start:hover{background:#a9e4c6}.end-workout-btn[hidden]{display:none}
+.end-workout-btn.start[data-speech]::after{content:attr(data-speech);display:block;font-weight:600;font-stretch:100%;font-size:.62em;line-height:1.2}
+.go-row{display:flex;gap:.6rem}.go-row>*{flex:1 1 0;min-width:0}
+.tunnel-btn{display:flex;align-items:center;gap:.8rem;min-height:3.4rem;padding:.3rem 1rem;background:var(--night);border:.14rem solid var(--jade);border-radius:.7rem;text-align:left}
+.end-workout-btn:not([hidden])+.tunnel-btn{gap:.55rem;padding:.3rem .7rem}.tunnel-btn[hidden]{display:none}.tunnel-btn:hover{background:#17434a}
+.tunnel-btn svg{flex:none;width:2.2rem;height:2.2rem;fill:none;stroke-width:3.4;stroke-linecap:round;stroke:var(--moon)}.tunnel-btn path:nth-child(2){stroke:var(--jade)}.tunnel-btn path:nth-child(3){stroke:#6cc0c4}
+.tunnel-btn span{min-width:0}.tunnel-btn b{display:block;font-weight:700;font-size:1.3rem;line-height:1.15}.tunnel-btn i{display:block;font-style:normal;font-size:1.05rem;color:#d5dfdc;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .finish .moved{font-size:calc(1.45rem*var(--tx,1))}.finish .moved b{color:var(--jade)}
 .ghost-line{min-height:2.75rem;padding:.2rem 1rem;background:none;border:0;font-weight:700;font-size:calc(1.35rem*var(--tx,1));font-variant-numeric:tabular-nums;color:var(--moon);border-radius:.5rem}
 .ghost-line[hidden]{display:none}.ghost-line:hover{text-decoration:underline;text-underline-offset:.25em}
@@ -710,7 +723,6 @@ button.fam-row:hover{background:var(--panel)}
   .mini-timer .mt-btn{min-height:44px;padding:0 1.2rem;background:var(--moon);color:var(--ink);border:0;border-radius:.6rem;font-weight:700}
   /* show, family, connect */
   .banner{height:7.4rem}.banner>svg{left:-70%;width:240%}.banner i{left:.6rem;bottom:.9rem;width:4rem;height:4rem}.banner>div{left:4.6rem!important;right:.6rem!important}.banner b{font-size:1.5rem;white-space:normal;line-height:1.08}.banner span{font-size:1rem}.banner>div{bottom:calc(.8rem + env(safe-area-inset-bottom));padding:0 1rem}
-  .walkin b{font-size:min(17vh,calc(118vw / var(--len)))}
   .t-art{height:30%}.t-copy{bottom:8%}.t-copy h2{font-size:9vw}
   .end-workout-btn.start{min-height:3.8rem;font-size:1.45rem}
   .ghost-line{font-size:1.1rem;min-height:44px}.ghost-line.ahead,.ghost-line.behind{font-size:1.2rem}
