@@ -90,6 +90,7 @@
   </div>
   <div class="drawer-section">
     <div class="drawer-section-title">Workout Controls</div>
+    <a class="drawer-btn" href="history.html#backup">Back up or restore your data</a>
     <button class="drawer-btn danger" id="skipBtn" onclick="toggleSkip()">Skip Day</button>
     <button class="drawer-btn" onclick="resetWorkout()">Reset Today's Progress</button>
   </div>
@@ -110,7 +111,7 @@
     <button type="button" class="crest-btn" id="crestBtn"></button>
     <div class="top-mid">
       <div class="top-bar">
-        <nav class="plan-switch" aria-label="Training plan"><a href="index.html">Lifting</a><a href="hyrox.html">HYROX</a><a href="garage.html" class="on" aria-current="page">Garage</a></nav>
+        <nav class="plan-switch" aria-label="Training plan"><a href="index.html">Lifting</a><a href="hyrox.html">HYROX</a><a href="garage.html" class="on" aria-current="page">Garage</a><a href="history.html">History</a></nav>
         <div class="phase-dropdown-wrap">
 <button class="phase-dropdown-btn" id="phaseDropBtn" onclick="togglePhaseDD()">
 <span class="phase-dot-sm" id="phDotSm" style="background:var(--f-color)"></span>
@@ -203,6 +204,7 @@
 <div id="marqueeTrack" hidden></div>
 <div class="mini-timer" id="miniTimer"><button type="button" class="mt-time" id="miniTime" aria-label="Go to the timer"></button><button type="button" class="mt-btn" id="miniStop">Pause</button></div>
 
+<script src="journal.js"></script>
 <script>
 // ── PROGRAM DATA (12-Week Garage Strength Plan) ───────────────────────────────
 const DAYS_ORDER = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -368,7 +370,7 @@ const PLAN_RULES = [
   ["After week 12","Start the next round. The exercises pair up differently, and your old weights carry over so you can beat them. Four rounds is about a year."],
   ["Dumbbells top out at 55 lb","When a DB lift gets easy at 55: slow the lowering to 3 seconds, add a 2-second pause, or add reps."],
   ["Missed a day","Do the next session in order. Don't double up."],
-  ["What to log","Weight or reps in the log box. For band-assisted work, log the band color."]
+  ["What to log","Weight and reps for every set. For band work, log the band color."]
 ];
 
 // ── LOCALSTORAGE PERSISTENCE ──────────────────────────────────────────────────
@@ -449,6 +451,7 @@ function startProgramToday() {
   state.week = 1;
   state.done = {};
   state.skipped = {};
+  Journal.newRun('garage');
   state.swap = {};
   archiveLog();
   saveState();
@@ -459,11 +462,12 @@ function startProgramToday() {
 }
 
 function resetProgram() {
-  if(!confirm('Reset entire program back to Week 1? Workouts and logged lifts will be cleared. Weigh-ins are kept.')) return;
+  if(!confirm('Reset entire program back to Week 1? Checked-off days are cleared. Everything in History is kept.')) return;
   state.programStart = null;
   state.week = 1;
   state.done = {};
   state.skipped = {};
+  Journal.newRun('garage');
   state.log = {};
   state.pastLogs = [];
   state.round = 1;
@@ -663,7 +667,7 @@ function renderPhase(){
 }
 
 function toggleSkip(){const k=state.week+'-'+state.day;state.skipped[k]=!state.skipped[k];saveState();renderAll();}
-function resetWorkout(){const dk=state.week+'-'+state.day;state.done[dk]={};saveState();renderWorkout();}
+function resetWorkout(){const dk=state.week+'-'+state.day;state.done[dk]={};saveState();renderWorkout();logDay();}
 
 function dayTypeMap(w){
   var sat=isInterval(w,'Sat')?'Intervals':'Zone 2';
@@ -671,21 +675,6 @@ function dayTypeMap(w){
 }
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function effortLabel(w){return w===12?'Test week':EFFORT[getPhSub(w)];}
-
-// Most recent value logged for this exercise: earlier this round, then earlier rounds
-function lastLogged(name,week){
-  var key=name.toLowerCase();
-  function scan(log,from){
-    for(var w=from;w>=1;w--)for(var i=0;i<LIFT_DAYS.length;i++){
-      var e=log[w+'-'+LIFT_DAYS[i]];
-      if(e&&e[key])return {val:e[key],week:w};
-    }
-    return null;
-  }
-  var hit=scan(state.log,week-1);
-  for(var r=state.pastLogs.length-1;r>=0&&!hit;r--){hit=scan(state.pastLogs[r].log,12);if(hit)hit.round=state.pastLogs[r].round;}
-  return hit;
-}
 
 // Cardio builds up in round 1; later rounds start at full length
 function zone2Mins(week){return state.round>1?40:Math.min(40,15+week*5);}
@@ -763,7 +752,6 @@ function renderWorkout(){
 
   if(isLift){
     const sess=sessionFor(state.round,week,day);
-    const logSt=state.log[doneKey]||{};
     rows=[WARMUP].concat(sess.ex);
     title=LIFT_TITLES[day];
     sideLbl='Mobility Cooldown';
@@ -775,9 +763,7 @@ function renderWorkout(){
       var name=ex[0],detail=ex[1],sets=ex[2],kind=ex[3];
       var logHtml='';
       if(kind){
-        var k=name.toLowerCase(),cur=logSt[k]||'',prev=lastLogged(name,week);
-        var ph_=prev?('last '+prev.val):kind;
-        logHtml='<input class="ex-log" data-name="'+esc(k)+'" data-dkey="'+doneKey+'" value="'+esc(cur)+'" placeholder="'+esc(ph_)+'" inputmode="'+(kind==='band'?'text':'decimal')+'" aria-label="'+esc(name)+': '+({band:'band color',reps:'reps',lbs:'weight in pounds'}[kind])+'" title="'+(prev?(prev.round?'Round '+prev.round+', week ':'Week ')+prev.week+': '+esc(prev.val):'Log '+({band:'band color',reps:'reps',lbs:'weight'}[kind]))+'">';
+        logHtml=Journal.logButton('garage',doneKey,name,sets,kind);
       }
       return '<div class="ex-row'+(doneSt['s'+i]?' done':'')+'" data-key="s'+i+'" data-dkey="'+doneKey+'">'+
         '<div><div class="ex-name">'+esc(name)+'</div><div class="ex-detail">'+esc(detail)+'</div></div>'+
@@ -796,7 +782,7 @@ function renderWorkout(){
         '<div><div class="ex-name">'+esc(ex[0])+'</div><div class="ex-detail">'+esc(ex[1])+'</div></div>'+
         '<div class="ex-right"><div class="ex-badge">'+esc(ex[2])+'</div></div></div>';
     }).join('');
-    listHtml='<div class="cardio-intro">'+esc(c.desc)+'</div>'+listHtml+(day==='Sat'&&week>=5?'<button type="button" class="swap-btn" onclick="toggleSwap()">'+(isInterval(week,day)?'Swap for '+zone2Mins(week)+' min Zone 2':'Switch back to intervals')+'</button>':'')+zone2Tally(week);
+    listHtml='<div class="cardio-intro">'+esc(c.desc)+'</div>'+listHtml+'<div class="row-btns">'+(day==='Sat'&&week>=5?'<button type="button" class="swap-btn" onclick="toggleSwap()">'+(isInterval(week,day)?'Swap for '+zone2Mins(week)+' min Zone 2':'Switch back to intervals')+'</button>':'')+'<button type="button" class="result-btn">Log time or distance</button>'+'</div>'+zone2Tally(week);
   }
 
   const totalEx=rows.length+(isLift?1:0);
@@ -836,24 +822,15 @@ function renderWorkout(){
 
   area.querySelectorAll('.ex-row').forEach(function(el){
     el.addEventListener('click',function(e){
-      if(e.target.closest('.ex-log'))return;
+      if(e.target.closest('.log-btn'))return;
       var k=el.dataset.key,dk=el.dataset.dkey;
       if(!state.done[dk])state.done[dk]={};
       state.done[dk][k]=!state.done[dk][k];
       saveState();
       renderWorkout();
+      logDay();
     });
   });
-  area.querySelectorAll('.ex-log').forEach(function(inp){
-    inp.addEventListener('change',function(){
-      var dk=inp.dataset.dkey,v=inp.value.trim();
-      if(!state.log[dk])state.log[dk]={};
-      if(v)state.log[dk][inp.dataset.name]=v;else delete state.log[dk][inp.dataset.name];
-      saveState();
-    });
-    inp.addEventListener('keydown',function(e){if(e.key==='Enter')inp.blur();});
-  });
-
   autoConfigTimer(timerCfg);
 }
 
@@ -1006,7 +983,7 @@ function startNextRound(){
   if(!confirm('Start round '+(state.round+1)+' at week 1? Your logged weights carry over.'))return;
   archiveLog();
   var d=new Date();if(d.getDay()===6)d.setDate(d.getDate()+2);if(d.getDay()===0)d.setDate(d.getDate()+1);
-  state.round++;state.done={};state.skipped={};state.swap={};state.week=1;state.weekOverride=false;
+  Journal.newRun('garage');state.round++;state.done={};state.skipped={};state.swap={};state.week=1;state.weekOverride=false;
   state.programStart=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   var p=state.programStart.split('-');
   document.getElementById('startYear').value=p[0];document.getElementById('startMonth').value=p[1];document.getElementById('startDay').value=p[2];
@@ -1219,6 +1196,7 @@ function toggleMetconDone(btn){
   state.done[dk]['metcon_done']=!state.done[dk]['metcon_done'];
   saveState();
   renderWorkout();
+  logDay();
 }
 function renderAll(){renderWeekStrip();renderDayNav();renderPhase();renderWorkout();renderRules();}
 function init(){
@@ -1343,6 +1321,8 @@ function programFinished(){
   renderAll();
 })();
 </script>
+<script src="crest.js"></script>
 <script src="gym.js"></script>
+<script src="log.js"></script>
 </body>
 </html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lehocky Gym — History</title>
+<meta name="theme-color" content="#0f2126">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="gym.webmanifest">
+<link rel="stylesheet" href="gym.css">
+</head>
+<body>
+<div class="page page--history">
+  <header class="top">
+    <a class="crest-btn" id="crestBtn" href="garage.html" aria-label="Lehocky Gym. Back to the workout"></a>
+    <div class="top-mid"><div class="top-bar">
+      <nav class="plan-switch" aria-label="Training plan"><a href="index.html">Lifting</a><a href="hyrox.html">HYROX</a><a href="garage.html">Garage</a><a href="history.html" class="on" aria-current="page">History</a></nav>
+    </div>
+    <div class="hist-tabs" role="tablist">
+      <button type="button" role="tab" id="tab-days" aria-controls="days">Days</button>
+      <button type="button" role="tab" id="tab-lifts" aria-controls="lifts">Lifts</button>
+      <button type="button" role="tab" id="tab-backup" aria-controls="backup">Backup</button>
+    </div></div>
+  </header>
+  <main class="hist">
+    <section class="hist-view" id="days" role="tabpanel" aria-labelledby="tab-days"><div class="hist-col" id="calCol"></div><div class="hist-col" id="dayCol"></div></section>
+    <section class="hist-view" id="lifts" role="tabpanel" aria-labelledby="tab-lifts" hidden><div class="hist-col lift-list" id="liftCol"></div><div class="hist-col" id="liftDetail"></div></section>
+    <section class="hist-view back" id="backup" role="tabpanel" aria-labelledby="tab-backup" hidden></section>
+  </main>
+  <footer class="quote-bar"><b>Built. Through. Joy.</b><p>Everything here is stored on this device only.</p></footer>
+</div>
+<script src="journal.js"></script>
+<script src="crest.js"></script>
+<script src="history.js"></script>
+</body>
+</html>

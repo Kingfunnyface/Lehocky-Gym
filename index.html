@@ -75,6 +75,7 @@
   </div>
   <div class="drawer-section">
     <div class="drawer-section-title">Workout Controls</div>
+    <a class="drawer-btn" href="history.html#backup">Back up or restore your data</a>
     <button class="drawer-btn danger" id="skipBtn" onclick="toggleSkip()">Skip Day</button>
     <button class="drawer-btn" onclick="resetWorkout()">Reset Today's Progress</button>
     <button class="drawer-btn" id="deloadBtn" onclick="toggleDeload()">Deload Mode: Off</button>
@@ -88,7 +89,7 @@
     <button type="button" class="crest-btn" id="crestBtn"></button>
     <div class="top-mid">
       <div class="top-bar">
-        <nav class="plan-switch" aria-label="Training plan"><a href="index.html" class="on" aria-current="page">Lifting</a><a href="hyrox.html">HYROX</a><a href="garage.html">Garage</a></nav>
+        <nav class="plan-switch" aria-label="Training plan"><a href="index.html" class="on" aria-current="page">Lifting</a><a href="hyrox.html">HYROX</a><a href="garage.html">Garage</a><a href="history.html">History</a></nav>
         <div class="phase-dropdown-wrap">
 <button class="phase-dropdown-btn" id="phaseDropBtn" onclick="togglePhaseDD()">
 <span class="phase-dot-sm" id="phDotSm" style="background:var(--f-color)"></span>
@@ -179,6 +180,7 @@
 <div id="marqueeTrack" hidden></div>
 <div class="mini-timer" id="miniTimer"><button type="button" class="mt-time" id="miniTime" aria-label="Go to the timer"></button><button type="button" class="mt-btn" id="miniStop">Pause</button></div>
 
+<script src="journal.js"></script>
 <script>
 // ── PROGRAM DATA ──────────────────────────────────────────────────────────────
 const DAYS_ORDER = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -462,6 +464,7 @@ function startProgramToday() {
   state.week = 1;
   state.done = {};
   state.skipped = {};
+  Journal.newRun('lifting');
   saveState();
   renderAll();
   var disp = document.getElementById('currentStartDisplay');
@@ -470,11 +473,12 @@ function startProgramToday() {
 }
 
 function resetProgram() {
-  if(!confirm('Reset entire program back to Week 1? All progress will be cleared.')) return;
+  if(!confirm('Reset entire program back to Week 1? Checked-off days are cleared. Everything in History is kept.')) return;
   state.programStart = null;
   state.week = 1;
   state.done = {};
   state.skipped = {};
+  Journal.newRun('lifting');
   state.deload = false;
   state.weekOverride = false;
   try { localStorage.removeItem('lehocky_state'); } catch(e) {}
@@ -674,7 +678,7 @@ function renderPhase(){
 }
 
 function toggleSkip(){const k=state.week+'-'+state.day;state.skipped[k]=!state.skipped[k];saveState();renderAll();}
-function resetWorkout(){const dk=state.week+'-'+state.day;state.done[dk]={};saveState();renderWorkout();}
+function resetWorkout(){const dk=state.week+'-'+state.day;state.done[dk]={};saveState();renderWorkout();logDay();}
 function toggleDeload(){state.deload=!state.deload;saveState();renderAll();}
 
 function renderWorkout(){
@@ -713,7 +717,7 @@ function renderWorkout(){
     const exn=Array.isArray(ex)?ex[0]:ex.n,exd=Array.isArray(ex)?ex[1]:ex.d,exs=Array.isArray(ex)?ex[2]:ex.s;
     return '<div class="ex-row'+(doneSt['s'+i]?' done':'')+'" data-key="s'+i+'" data-dkey="'+doneKey+'">'+
       '<div><div class="ex-name">'+exn+'</div><div class="ex-detail">'+exd+'</div></div>'+
-      '<div class="ex-badge">'+exs+'</div></div>';
+      '<div class="ex-right"><div class="ex-badge">'+exs+'</div>'+Journal.logButton('lifting',doneKey,exn,exs)+'</div></div>';
   }).join('');
 
   const mcDone=doneSt['metcon_done'];
@@ -735,6 +739,7 @@ function renderWorkout(){
           '<div class="mc-fmt">'+mc.label.replace(/[A-Z]{2,}/g,function(x){return x==='AMRAP'||x==='EMOM'?x:x.toLowerCase();})+'</div>'+
           '<div class="mc-desc">'+mc.desc+'</div>'+
           mcItems+
+          '<button type="button" class="result-btn">Log time or rounds</button>'+
           '<button class="mc-done-btn'+(mcDone?' mc-done-active':'')+'" data-dkey="'+doneKey+'" onclick="toggleMetconDone(this)" style="margin-top:.6rem">'+(mcDone?'✓ Finisher done':'Mark finisher done')+'</button>'+
         '</div></div>'+
     '</div>'+
@@ -745,12 +750,14 @@ function renderWorkout(){
     '</div>';
 
   area.querySelectorAll('.ex-row').forEach(function(el){
-    el.addEventListener('click',function(){
+    el.addEventListener('click',function(e){
+      if(e.target.closest('.log-btn'))return;
       var k=el.dataset.key,dk=el.dataset.dkey;
       if(!state.done[dk])state.done[dk]={};
       state.done[dk][k]=!state.done[dk][k];
       saveState();
       renderWorkout();
+      logDay();
     });
   });
 
@@ -950,6 +957,7 @@ function toggleMetconDone(btn){
   state.done[dk]['metcon_done']=!state.done[dk]['metcon_done'];
   saveState();
   renderWorkout();
+  logDay();
 }
 function renderAll(){renderWeekStrip();renderDayNav();renderPhase();renderWorkout();}
 function init(){
@@ -1069,6 +1077,8 @@ function programFinished(){
   renderAll();
 })();
 </script>
+<script src="crest.js"></script>
 <script src="gym.js"></script>
+<script src="log.js"></script>
 </body>
 </html>

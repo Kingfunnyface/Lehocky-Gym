@@ -83,6 +83,7 @@
   </div>
   <div class="drawer-section">
     <div class="drawer-section-title">Workout Controls</div>
+    <a class="drawer-btn" href="history.html#backup">Back up or restore your data</a>
     <button class="drawer-btn" id="skipBtn" onclick="toggleSkip()">Skip Day</button>
     <button class="drawer-btn" onclick="resetWorkout()">Reset Today</button>
   </div>
@@ -95,7 +96,7 @@
     <button type="button" class="crest-btn" id="crestBtn"></button>
     <div class="top-mid">
       <div class="top-bar">
-        <nav class="plan-switch" aria-label="Training plan"><a href="index.html">Lifting</a><a href="hyrox.html" class="on" aria-current="page">HYROX</a><a href="garage.html">Garage</a></nav>
+        <nav class="plan-switch" aria-label="Training plan"><a href="index.html">Lifting</a><a href="hyrox.html" class="on" aria-current="page">HYROX</a><a href="garage.html">Garage</a><a href="history.html">History</a></nav>
         <div class="phase-dd-wrap">
 <button class="phase-dd-btn" id="phaseDropBtn" onclick="togglePhaseDD()">
 <span class="phase-dot-sm" id="phDotSm" style="background:var(--f-color)"></span>
@@ -188,6 +189,7 @@
 <div id="marqueeTrack" hidden></div>
 <div class="mini-timer" id="miniTimer"><button type="button" class="mt-time" id="miniTime" aria-label="Go to the timer"></button><button type="button" class="mt-btn" id="miniStop">Pause</button></div>
 
+<script src="journal.js"></script>
 <script>
 const HYROX_PROGRAM = {
   "P1W1": {
@@ -634,17 +636,19 @@ function startProgramToday(){
   var sm=document.getElementById('startMonth'),sd=document.getElementById('startDay'),sy=document.getElementById('startYear');
   if(sm)sm.value=mm;if(sd)sd.value=dd;if(sy)sy.value=yyyy;
   state.programStart=dateStr;state.weekOverride=false;state.week=1;state.done={};state.skipped={};
-  saveState();renderAll();
+  Journal.newRun('hyrox');saveState();renderAll();
   alert('Program started today! You are on Week 1.');
 }
 
 function resetProgram(){
+  if(!confirm('Go back to week 1? Checked-off days are cleared. Everything in History is kept.'))return;
+  Journal.newRun('hyrox');
   state.programStart=null;state.weekOverride=false;state.week=1;state.done={};state.skipped={};
   try{localStorage.removeItem('lehocky_hyrox');}catch(e){}
   var sm=document.getElementById('startMonth'),sd=document.getElementById('startDay'),sy=document.getElementById('startYear');
   if(sm)sm.value='';if(sd)sd.value='';if(sy)sy.value='';
   saveState();renderAll();
-  alert('Program reset to Week 1. All progress cleared.');
+  alert('Program reset to week 1. Your history is still in History.');
 }
 
 function toggleSkip(){
@@ -653,7 +657,7 @@ function toggleSkip(){
 }
 function resetWorkout(){
   var dk=state.week+'-'+state.day;state.done[dk]=false;
-  saveState();renderWorkout();
+  saveState();renderWorkout();logDay();
 }
 
 // WEEK STRIP
@@ -822,9 +826,9 @@ function renderWorkout(){
       '<div class="bar-track"><div class="bar-fill" style="width:'+(isDone?'100':'0')+'%"></div></div>'+
       '<span class="prog-pct">'+(isDone?'100':'0')+'%</span>'+
     '</div>'+
-    '<button class="done-btn'+(isDone?' completed':'')+'" id="doneBtn" onclick="toggleWorkoutDone()">'+
+    '<div class="done-row"><button type="button" class="result-btn">Log time or rounds</button><button class="done-btn'+(isDone?' completed':'')+'" id="doneBtn" onclick="toggleWorkoutDone()">'+
       (isDone?'✓ Workout done. Tap to undo':'Mark workout done')+
-    '</button>';
+    '</button></div>';
 
   fitWorkout();
   autoConfigTimer(fmt,fmt==='rft'?0:fmtVal,fmt==='rft'?fmtVal:0);
@@ -909,7 +913,7 @@ function toggleNotes(btn){
 function toggleWorkoutDone(){
   var dk=state.week+'-'+state.day;
   state.done[dk]=!state.done[dk];
-  saveState();renderDayNav();renderWorkout();
+  saveState();renderDayNav();renderWorkout();logDay();
 }
 
 // TIMER ENGINE
@@ -1201,6 +1205,8 @@ function programFinished(){
   renderAll();
 })();
 </script>
+<script src="crest.js"></script>
 <script src="gym.js"></script>
+<script src="log.js"></script>
 </body>
 </html>
