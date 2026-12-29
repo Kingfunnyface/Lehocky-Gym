@@ -18,6 +18,15 @@ function audio(){
   if(ctx.state==='suspended')ctx.resume().catch(function(){});
   return ctx;
 }
+// Voice, music and hits play at once. This evens them out so the loudest moment doesn't crackle on a TV
+var bus=null;
+function out(){
+  if(!bus){
+    bus=ctx.createDynamicsCompressor();bus.threshold.value=-12;bus.knee.value=6;bus.ratio.value=14;bus.attack.value=.002;bus.release.value=.18;
+    var g=ctx.createGain();g.gain.value=.82;bus.connect(g);g.connect(ctx.destination);
+  }
+  return bus;
+}
 // Browsers keep sound off until someone touches the page once
 ['pointerdown','keydown'].forEach(function(n){document.addEventListener(n,audio,{capture:true,passive:true});});
 function live(){return !!ctx&&ctx.state==='running'&&setting('voice')!==0;}
@@ -28,7 +37,7 @@ function clip(name){
 }
 function play(buf,at,vol,offset){
   var s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf;g.gain.value=vol;
-  s.connect(g);g.connect(ctx.destination);s.start(at||0,offset||0);
+  s.connect(g);g.connect(out());s.start(at||0,offset||0);
   return {src:s,gain:g};
 }
 function effect(name,vol){
