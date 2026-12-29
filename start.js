@@ -56,23 +56,29 @@ function dayTitle(){
   return ((panel.querySelector('.wtitle')||{}).textContent||'').replace(/:.*$/,'');
 }
 window.Start={begin:begin,end:end,enter:enter,trainable:trainable,
-  arm:function(){music.arm();},play:function(){music.play();},                                    // the tunnel brings its own music, then hands over to the playlist
+  arm:function(){music.arm();},play:function(){music.play();},hold:function(owed){music.hold(owed);},free:function(){music.free();},      // the tunnel brings its own music, then hands over to the playlist
   label:label,running:started,ready:function(){return btn.classList.contains('start');},quiet:function(){return Date.now()-touched;}};
 
 // ── Your music: the playlist that is already in the timer panel ──
 var music=(function(){
-  var frame=document.getElementById('spotifyEmbed'),ctl=null,wanted=false,m=/playlist\/(\w+)/.exec(frame?frame.src:'');
+  var frame=document.getElementById('spotifyEmbed'),ctl=null,wanted=false,on=false,begun=false,held=false,was=false,m=/playlist\/(\w+)/.exec(frame?frame.src:'');
   if(m){
     window.onSpotifyIframeApiReady=function(api){
       var host=document.createElement('div'),hold=document.createElement('div');hold.className='spot-new';hold.appendChild(host);frame.parentNode.appendChild(hold);
       api.createController(host,{uri:'spotify:playlist:'+m[1],width:'100%',height:80,theme:'dark'},function(c){
+        // It can take a second to get going. If that lands inside a tunnel, stop it again
+        c.addListener('playback_update',function(e){on=!!(e&&e.data&&!e.data.isPaused);if(on)begun=true;if(on&&held&&document.querySelector('.stage.tunnel'))pause();});
         c.addListener('ready',function(){if(ctl)return;ctl=c;hold.className='';frame.remove();var f=hold.querySelector('iframe');if(f){f.title='Gym playlist on Spotify';f.id='spotifyEmbed';}});
       });
     };
     // Only fetched once the page is up. If Spotify can't be reached the plain player stays
     window.addEventListener('load',function(){var s=document.createElement('script');s.src='https://open.spotify.com/embed/iframe-api/v1';s.async=true;document.body.appendChild(s);});
   }
-  return {arm:function(){wanted=Show.setting('music')!==0;},play:function(){if(wanted&&ctl)try{ctl.play();}catch(e){}wanted=false;}};
+  function pause(){if(ctl)try{ctl.pause();}catch(e){}}
+  function go(){held=was=wanted=false;if(ctl)try{if(begun)ctl.resume();else ctl.play();on=begun=true;}catch(e){}}      // carries on where it stopped
+  return {arm:function(){wanted=Show.setting('music')!==0;},play:function(){if(wanted||was)go();held=wanted=false;},
+    hold:function(owed){was=was||on||!!owed;held=true;on=false;pause();},                                    // a tunnel is starting: the playlist stops for it
+    free:function(){if(was)go();held=wanted=false;}};                                                        // left early, or a rest day: back to how it was
 })();
 
 // ── Night screen: after 12 quiet minutes on the big screen ──
