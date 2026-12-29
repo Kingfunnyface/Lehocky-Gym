@@ -87,6 +87,8 @@ button{cursor:pointer}
 .workout-hdr{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 .wtitle{font-weight:800;font-stretch:118%;font-size:2.9rem;line-height:1.05;letter-spacing:-.01em}
 .wmeta{display:flex;gap:1.1rem;font-size:1.15rem;color:var(--mute);font-weight:600}
+.wmeta{align-items:center}.week-back{min-height:2.75rem;margin:-.7rem 0;padding:.2rem 1.1rem;background:transparent;border:1px solid var(--lamp);border-radius:.5rem;color:var(--lamp);font-weight:700;font-size:1.05rem}.rest-screen .week-back{margin:.6rem 0 0}
+.ex-tick:focus{outline:0}.ex-row:has(.ex-tick:focus-visible){outline:.2rem solid var(--lamp);outline-offset:-.1rem}
 .chip.ac{color:var(--jade)}.chip.phase2{color:var(--b-color)}
 .week-note{order:0;font-size:1.15rem;color:var(--mute);max-width:75ch}
 .cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:1.6rem}
@@ -499,6 +501,7 @@ a.drawer-btn{display:flex;align-items:center;justify-content:center;text-decorat
   .set-row.one .step{grid-column:1/-1}
   .step{gap:.2rem}.step button{width:44px;height:48px;font-size:1rem}.step input{height:48px;font-size:1.25rem;padding:0 .1rem}
   .set-unit{display:none}.step label:has(.set-unit) input{padding:0 .1rem}
+  .week-back{min-height:44px;margin:0}
   .set-ok{height:44px;font-size:1rem}
   .sheet-foot button,.sheet-x{min-height:46px;padding:.3rem .9rem;font-size:1rem}
   .res-grid{grid-template-columns:1fr 1fr}.res-grid input{height:48px;font-size:1.25rem}

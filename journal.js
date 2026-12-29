@@ -163,7 +163,7 @@ function bringIn(){
 }
 
 // ── Backup ──
-var SKIP={lehocky_opening:1,lehocky_undo:1,lehocky_backup_at:1};
+var SKIP={lehocky_opening:1,lehocky_undo:1,lehocky_backup_at:1,lehocky_weather:1};
 function snapshot(){
   var out={};
   for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^lehocky_/.test(k)&&!SKIP[k])out[k]=localStorage.getItem(k);}

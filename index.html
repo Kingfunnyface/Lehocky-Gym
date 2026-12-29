@@ -37,7 +37,7 @@
     <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.75rem .85rem;display:flex;flex-direction:column;gap:.6rem">
       <div style="font-weight:700;font-size:.95rem;color:#fff">Program Start Date</div>
       <div style="display:flex;gap:.4rem">
-        <select id="startMonth" style="flex:1;background:var(--surface);border:1px solid var(--border);color:#fff;padding:8px 6px;border-radius:5px;font-size:.95rem;font-weight:600">
+        <select id="startMonth" aria-label="Start month" style="flex:1;background:var(--surface);border:1px solid var(--border);color:#fff;padding:8px 6px;border-radius:5px;font-size:.95rem;font-weight:600">
           <option value="">Month</option>
           <option value="01">January</option><option value="02">February</option>
           <option value="03">March</option><option value="04">April</option>
@@ -46,7 +46,7 @@
           <option value="09">September</option><option value="10">October</option>
           <option value="11">November</option><option value="12">December</option>
         </select>
-        <select id="startDay" style="flex:1;background:var(--surface);border:1px solid var(--border);color:#fff;padding:8px 6px;border-radius:5px;font-size:.95rem;font-weight:600">
+        <select id="startDay" aria-label="Start day" style="flex:1;background:var(--surface);border:1px solid var(--border);color:#fff;padding:8px 6px;border-radius:5px;font-size:.95rem;font-weight:600">
           <option value="">Day</option>
           <option value="01">1</option><option value="02">2</option><option value="03">3</option>
           <option value="04">4</option><option value="05">5</option><option value="06">6</option>
@@ -60,11 +60,12 @@
           <option value="28">28</option><option value="29">29</option><option value="30">30</option>
           <option value="31">31</option>
         </select>
-        <select id="startYear" style="flex:1;background:var(--surface);border:1px solid var(--border);color:#fff;padding:8px 6px;border-radius:5px;font-size:.95rem;font-weight:600">
+        <select id="startYear" aria-label="Start year" style="flex:1;background:var(--surface);border:1px solid var(--border);color:#fff;padding:8px 6px;border-radius:5px;font-size:.95rem;font-weight:600">
           <option value="">Year</option>
           <option value="2025">2025</option>
           <option value="2026">2026</option>
           <option value="2027">2027</option>
+          <option value="2028">2028</option>
         </select>
       </div>
       <div id="currentStartDisplay" style="font-size:.72rem;color:#888;"></div>
@@ -421,7 +422,7 @@ function getWeekFromStart(startDateStr) {
   if(!startDateStr) return 1;
   var start = mondayOf(parseLocalDate(startDateStr));
   var now = new Date();
-  var diff = Math.floor((now - start) / (7*24*3600*1000));
+  var diff = Math.round((mondayOf(now) - start) / 864e5) / 7;
   return Math.min(Math.max(1, diff+1), 12);
 }
 
@@ -447,6 +448,7 @@ function saveStartDate() {
 }
 
 function startProgramToday() {
+  if(Object.keys(state.done).length&&!confirm('Start over at week 1 today? Checked-off days are cleared. Everything in History is kept.'))return;
   var today = new Date();
   var yyyy = today.getFullYear().toString();
   var mm = String(today.getMonth()+1).padStart(2,'0');
@@ -510,20 +512,6 @@ function updateClock(){
 }
 setInterval(updateClock,1000);updateClock();
 
-async function fetchWeather(){
-  try{
-    const r=await fetch('https://wttr.in/Wylie+TX?format=j1');
-    const d=await r.json();
-    const temp=d.current_condition[0].temp_F;
-    const hum=d.current_condition[0].humidity;
-    document.getElementById('tempVal').textContent=temp+'°F';
-    document.getElementById('humVal').textContent=hum+'% humidity';
-  }catch(e){
-    document.getElementById('tempVal').textContent='--°F';
-    document.getElementById('humVal').textContent='Wylie, TX';
-  }
-}
-fetchWeather();setInterval(fetchWeather,600000);
 
 function buildMarquee(){
   var ALL_QUOTES=[
@@ -716,7 +704,7 @@ function renderWorkout(){
   const strRows=str.map(function(ex,i){
     const exn=Array.isArray(ex)?ex[0]:ex.n,exd=Array.isArray(ex)?ex[1]:ex.d,exs=Array.isArray(ex)?ex[2]:ex.s;
     return '<div class="ex-row'+(doneSt['s'+i]?' done':'')+'" data-key="s'+i+'" data-dkey="'+doneKey+'">'+
-      '<div><div class="ex-name">'+exn+'</div><div class="ex-detail">'+exd+'</div></div>'+
+      '<div class="ex-tick" data-key="s'+i+'" aria-pressed="'+!!doneSt['s'+i]+'"><div class="ex-name">'+exn+'</div><div class="ex-detail">'+exd+'</div></div>'+
       '<div class="ex-right"><div class="ex-badge">'+exs+'</div>'+Journal.logButton('lifting',doneKey,exn,exs)+'</div></div>';
   }).join('');
 
@@ -1029,7 +1017,7 @@ var PROGRAM_WEEKS=document.title.indexOf('HYROX')>=0?24:12;
 function programFinished(){
   if(!state.programStart||state.weekOverride)return false;
   var start=mondayOf(parseLocalDate(state.programStart));
-  return Math.floor((new Date()-start)/(7*24*3600*1000))>=PROGRAM_WEEKS;
+  return Math.round((mondayOf(new Date())-start)/864e5)/7>=PROGRAM_WEEKS;
 }
 (function(){
   // Re-drawing the workout (ticking a row, notes, Done) must not reset a running timer:
@@ -1059,7 +1047,7 @@ function programFinished(){
     }
   };
   // TV remote / keyboard: make the clickable tiles focusable and operable with Enter or Space
-  var SEL='.day-btn,.ex-row[data-key],.wk,.phase-dd-item';
+  var SEL='.day-btn,.ex-tick,.wk,.phase-dd-item';
   function tag(){document.querySelectorAll(SEL).forEach(function(el){if(!el.hasAttribute('tabindex')){el.tabIndex=0;el.setAttribute('role','button');}});}
   new MutationObserver(tag).observe(document.body,{childList:true,subtree:true});
   tag();
@@ -1077,6 +1065,7 @@ function programFinished(){
   renderAll();
 })();
 </script>
+<script src="weather.js"></script>
 <script src="crest.js"></script>
 <script src="gym.js"></script>
 <script src="log.js"></script>

@@ -166,6 +166,31 @@ function startRest(secs){
 }
 document.querySelectorAll('[data-rest]').forEach(function(b){b.addEventListener('click',function(){startRest(+b.dataset.rest);});});
 
+// ── Always on the right day ──
+// A TV left on overnight moves to the new day by itself, but never in the middle of something
+var shownDate=new Date().toDateString(),touched=0;
+['pointerdown','keydown'].forEach(function(n){document.addEventListener(n,function(){touched=Date.now();},true);});
+function newDay(){
+  if(new Date().toDateString()===shownDate||timerRunning||Date.now()-touched<20*60000)return;
+  if(document.querySelector('.sheet-wrap,.stage,.settings-drawer.open,.weight-modal.open'))return;
+  shownDate=new Date().toDateString();
+  if(state.programStart&&!state.weekOverride)state.week=getWeekFromStart(state.programStart);
+  state.day=getToday();choice=null;saveState();renderAll();
+  if(window.updateCountdown)updateCountdown();
+}
+setInterval(newDay,30000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)newDay();});
+// Looking at another week: one tap back to the week you're really on
+function weekBack(){
+  if(!state.programStart||!state.weekOverride||document.querySelector('.week-back'))return;
+  var now=getWeekFromStart(state.programStart),host=document.querySelector('#workoutPanel .wmeta,#workoutPanel .rest-screen');
+  if(now===state.week||!host)return;
+  var b=document.createElement('button');b.type='button';b.className='week-back';b.textContent='Back to week '+now;
+  b.addEventListener('click',function(){state.week=now;state.weekOverride=false;saveState();renderAll();});
+  host.insertBefore(b,host.classList.contains('wmeta')?host.firstChild:null);
+}
+new MutationObserver(weekBack).observe($('workoutPanel'),{childList:true});weekBack();
+
 // ── One quote at a time ──
 (function(){
   var el=$('quoteLine'),qs=Array.prototype.map.call(document.querySelectorAll('#marqueeTrack .marquee-item'),function(x){return x.textContent;});
