@@ -1,13 +1,13 @@
 /* ══ LEHOCKY GYM: the tunnel. Music, a speech and a countdown, then straight into the workout ══
    Every day has its own speech. Most were written for this gym around one short line from an athlete or a film; a few are
    old speeches, or a service's own creed, from start to finish.
-   sound/tunnel/talks.json holds the running order and, for each speech: t its title, l every line and when it is spoken,
+   tunnel.json holds the running order and, for each speech: t its title, l every line and when it is spoken,
    s its length, and by whose words they are. Where only part of it is theirs, n says when: the name is up for just that long. */
 (function(){
 "use strict";
 var K=Show.kit,L=window.Log,calm=K.calm,data=null,KEY='lehocky_tunnel',DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],esc=K.esc;
 
-function load(){return data?Promise.resolve(data):fetch('sound/tunnel/talks.json').then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){data=d;return d;});}
+function load(again){return data&&!again?Promise.resolve(data):fetch('tunnel.json',again?{cache:'reload'}:{}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){data=d;return d;});}
 
 // ── Which speech: by plan, week and day, so no two days in a row are alike. Going again on the same day gives the next one ──
 function heard(){var o={};try{o=JSON.parse(localStorage.getItem(KEY))||{};}catch(e){}return o.id===where()?o.n:0;}
@@ -16,6 +16,18 @@ function pick(){
   var rest=!Start.trainable(),list=rest?data.rest:data.train,n=heard(),base=(state.week-1)*7+DAYS.indexOf(state.day)+({hyrox:12,garage:24}[L.plan]||0);
   var id=list[(base+n*(rest?2:17))%list.length],m=rest?['calm',70,52]:data.music[(base+n)%data.music.length];
   return {id:id,talk:data.talks[id],rest:rest,music:'tunnel/m-'+m[0],bpm:m[1],drop:m[2]};
+}
+
+// A speech or a song that is already on this device, for when the internet is no help
+function saved(rest,song){
+  if(!window.caches||rest&&song)return Promise.resolve(null);
+  var p=pick(),list=song?data.music:rest?data.rest:data.train,from=Math.max(0,song?list.findIndex(function(m){return 'tunnel/m-'+m[0]===p.music;}):list.indexOf(p.id));
+  return list.slice(from).concat(list.slice(0,from)).reduce(function(chain,x){
+    return chain.then(function(hit){
+      if(hit)return hit;
+      return caches.match('sound/tunnel/'+(song?'m-'+x[0]:x)+'.mp3').then(function(r){return !r?null:song?{music:'tunnel/m-'+x[0],bpm:x[1],drop:x[2]}:{id:x,talk:data.talks[x]};});
+    });
+  },Promise.resolve(null)).catch(function(){return null;});
 }
 
 // ── The buttons. Start workout goes through the tunnel; rest days, and a second go, have a button of their own ──
@@ -116,24 +128,29 @@ function run(){
   var t=pick(),left=false,hurry=false,tail=0;
   try{localStorage.setItem(KEY,JSON.stringify({id:where(),n:heard()+1}));}catch(e){}
   if(!t.rest)Start.arm();
+  K.music(true);K.audio();                                                        // both only allowed while the press still counts
   if(window.TV&&TV.on&&Show.setting('full')!==0&&TV.full)TV.full();                // only allowed while the press still counts
   return K.queue(function(){
-    var o=K.stage('tunnel','The tunnel: '+t.talk.t),n=o.night,end=o.skip,box=o.el.querySelector('.words'),ctx=K.audio(),opened=performance.now(),on=false,t0=0,plan=[],tick=0,go=0,src=null,said=[],file=null,phase='load';
+    var o=K.stage('tunnel','The tunnel: '+t.talk.t),n=o.night,end=o.skip,box=o.el.querySelector('.words'),ctx=K.audio(),opened=performance.now(),on=false,t0=0,plan=[],tick=0,go=0,src=null,said=[],file=[],phase='load';
+    var mute=!ctx||Show.setting('voice')===0,awake=mute,blocked=0,used=[],thumb=matchMedia('(pointer:coarse)').matches&&!(window.TV&&TV.on);
     var clock=function(){return phase==='load'?(performance.now()-opened)/1000:on?ctx.currentTime-t0:(performance.now()-t0)/1000;};
     document.dispatchEvent(new CustomEvent('gym:tunnel'));                        // keeps the screen on
-    var scene=new Scene(clock),names=['tunnel/'+t.id,t.music].concat(t.rest?[]:['tunnel/count','impact']);
+    var scene=new Scene(clock);
     n.scene=scene.draw;n.horizon=.76;if(t.rest){scene.want=scene.speed=.3;scene.lit=.4;}
     box.innerHTML='<div class="tn-crest"></div><div class="tn-shade"></div><div class="tn-num" aria-hidden="true"></div><div class="tn-say"></div><p class="tn-by"></p>';
     var say=box.querySelector('.tn-say'),by=box.querySelector('.tn-by'),num=box.querySelector('.tn-num'),far=box.querySelector('.tn-crest');
     if(window.Crest)far.appendChild(Crest.mark());
     function put(html,cls){say.className='tn-say '+(cls||'');say.innerHTML=html;void say.offsetWidth;say.classList.add('in');}
-    put('<b>'+esc(t.talk.t)+'</b>'+(t.talk.by&&!t.talk.n?'<span>'+esc(t.talk.by)+'</span>':''),'card');
-    by.textContent=(matchMedia('(pointer:coarse)').matches&&!(window.TV&&TV.on)?'Tap':'Press any button')+(t.rest?' to stop':' to skip to the countdown');
+    function card(){put('<b>'+esc(t.talk.t)+'</b>'+(t.talk.by&&!t.talk.n?'<span>'+esc(t.talk.by)+'</span>':''),'card');}
+    function note(s,big){by.className='tn-by'+(big?' ask':'');if(by.textContent!==s)by.textContent=s;}
+    function hint(){return (thumb?'Tap':'Press any button')+(t.rest?' to stop':' to skip to the countdown');}
+    card();note(hint());
 
     // The first press jumps to the countdown, the next one goes straight in. Back leaves without starting anything
     o.skip=function(leave){
       if(o.over)return;
-      if(leave===true||t.rest){left=true;end();}
+      if(leave!==true&&blocked>0){blocked=-1;K.audio();K.wake(1800).then(function(y){awake=true;if(y)note(hint());});}      // this press only lets the sound in
+      else if(leave===true||t.rest){left=true;end();}
       else if(phase==='load')hurry=true;
       else if(phase==='talk')jump();
       else end();
@@ -155,7 +172,7 @@ function run(){
 
     function lines(at){
       t.talk.l.forEach(function(l){plan.push([at+l[0],function(){put('<b>'+esc(l[1])+'</b>','line');}]);});
-      plan.push([at-.01,function(){by.textContent='';}]);
+      plan.push([at-.01,function(){note('');}]);
       if(t.talk.by)(t.talk.n||[[0,t.talk.s]]).forEach(function(n){plan.push([at+n[0],function(){by.textContent=t.talk.by;}],[at+n[1],function(){by.textContent='';}]);});
     }
     function countdown(at,level,tone){                                    // at: when "ten" is said, on the tunnel's own clock
@@ -165,13 +182,14 @@ function run(){
         num.innerHTML='<b>'+(COUNT-i)+'</b>';scene.lit=.55+.05*i;scene.kick=1;scene.want=2.4+i*.6;
       }]);})(i);
       plan.push([go,out]);
-      if(!on||!file[1])return;
+      if(!on)return;
       var a=t0+at,b=t0+go;
+      if(file[2])sound(file[2],a,.72).gain.setValueAtTime(1,b-.03);
+      if(!file[1])return;
       glide(wall.frequency,[[a-.2,tone],[a,1300],[b-.7,12000]]);
       glide(vol.gain,[[a-.2,level],[a,.5],[b-.7,.62],[b-.42,.02]]);
       vol.gain.setValueAtTime(.02,b-.03);vol.gain.linearRampToValueAtTime(1,b);
       wall.frequency.setValueAtTime(20000,b-.03);
-      if(file[2])sound(file[2],a,.72).gain.setValueAtTime(1,b-.03);
     }
     function jump(){
       var c=clock(),at=c+.5;plan=[];phase='count';
@@ -188,21 +206,23 @@ function run(){
       plan.push([go+2.7,function(){end();}]);
     }
     function speak(){
-      var len=t.talk.s,head=Math.max(1.2,LEAD-(performance.now()-opened)/1000),stop=head+len;
-      phase='talk';on=K.live()&&!!file[0];t0=on?ctx.currentTime+.06:performance.now();
+      var lost=!mute&&!file[0]&&!file[1],len=t.talk.s,head=Math.max(lost?3.5:1.2,LEAD-(performance.now()-opened)/1000),stop=head+len;
+      phase='talk';ctx=K.audio();on=K.live()&&!!(file[0]||file[1]);
+      if(on)note(hint());else note(mute?'Sound is turned off in Settings':lost?"The sound didn't load. Check the Wi-Fi":'This device is keeping the sound off',true);
+      t0=on?ctx.currentTime+.06:performance.now();
       far.style.transitionDuration=(stop+4)+'s';o.el.classList.add('moving');
       scene.beat=on&&file[1]?function(){var c=clock();return (c-(t.rest?stop+1.2:go||stop+15)+0)*t.bpm/60/(t.bpm>120?2:1);}:null;
       if(!t.rest&&!hurry){
         var ten=stop+.9;go=ten+COUNT;
         if(on&&file[1]){song(t0,t.drop-go,.0001);var h=t0+head;glide(wall.frequency,[[t0,3000],[h-.7,3000],[h,520],[t0+stop,1700]]);glide(vol.gain,[[t0,.0001],[t0+.5,.8],[h-.7,.8],[h,.52],[t0+stop,.52]]);
           if(file[3])sound(file[3],t0,.7);}
-        if(on)sound(file[0],t0+head,.8);
+        if(on&&file[0])sound(file[0],t0+head,.8);
         lines(head);
         plan.push([head+len*.5,function(){scene.lit=.62;scene.want=.9;}]);plan.push([head+len*.85,function(){scene.lit=.72;scene.want=1.2;}]);
         countdown(ten,.52,1700);
       }else if(t.rest){
         if(on&&file[1]){song(t0,t.drop-stop-1.2,.0001);wall.frequency.value=9000;glide(vol.gain,[[t0,.0001],[t0+1.6,.8],[t0+Math.max(1.7,head-.5),.8],[t0+Math.max(2,head+.1),.5],[t0+stop,.5],[t0+stop+1.6,.95]]);}
-        if(on)sound(file[0],t0+head,.8);
+        if(on&&file[0])sound(file[0],t0+head,.8);
         lines(head);
         plan.push([stop+1.2,function(){phase='go';o.el.classList.add('calm-crest');crest();scene.lit=1;}]);
         plan.push([stop+7,function(){if(on&&vol){var c=ctx.currentTime,q=vol.gain.value;vol.gain.cancelScheduledValues(c);glide(vol.gain,[[c,Math.max(.0001,q)],[c+3.5,.0001]]);}end();}]);
@@ -211,14 +231,49 @@ function run(){
         countdown(.7,.4,900);
       }
     }
-    var ready=K.live()||ctx?Promise.race([Promise.all(names.map(K.clip)),K.wait(9000)]):Promise.resolve(null);
-    Promise.all([ready,K.wait(700)]).then(function(r){
+    // Every sound comes in on its own, so a slow or missing one never silences the rest
+    function take(i,name,p){
+      used.push(name);
+      return K.clip(name).then(function(b){
+        if(!b||file[i]||phase!=='load')return !!(b||file[i]);               // too late, or another one got here first
+        file[i]=b;
+        if(p&&i)['music','bpm','drop'].forEach(function(k){t[k]=p[k];});
+        else if(p&&p.id!==t.id){t.id=p.id;t.talk=p.talk;card();}
+        return true;
+      });
+    }
+    function find(i){                                                      // not there: the list on this device may be an old one, so get today's. Failing that, one that is saved here
+      function get(p){return p?take(i,i?p.music:'tunnel/'+p.id,p):false;}
+      return get(t).then(function(y){return y||load(true).then(pick).then(get,function(){return false;});}).then(function(y){return y||saved(t.rest,i).then(get);});
+    }
+    function gather(){
+      var left=t.rest?2:4,asked=false,done=function(){left--;};
+      if(mute)return K.wait(700);
+      find(0).then(done,done);find(1).then(done,done);
+      if(!t.rest){take(2,'tunnel/count').then(done,done);take(3,'impact').then(done,done);}
+      K.wake(1800).then(function(y){awake=y;if(!y)blocked=performance.now();});
+      return new Promise(function(ok){(function look(){
+        var s=(performance.now()-opened)/1000;
+        if(o.over)return ok();
+        if(blocked>0){
+          note((thumb?'Tap':'Press any button')+' to turn the sound on',true);
+          if(performance.now()-blocked>12000){blocked=-1;awake=true;}             // nobody there: go on without it
+        }else if(awake&&s>.7&&(left<=0||s>30||hurry&&(file[1]&&file[2]||s>8)))return ok();
+        else if(s>2.5&&!hurry)note('Loading the sound');
+        if(s>10&&!asked&&!file[0]){asked=true;saved(t.rest,0).then(function(p){if(p)take(0,'tunnel/'+p.id,p);});}      // slow Wi-Fi: play one that is here
+        setTimeout(look,80);
+      })();});
+    }
+    gather().then(function(){
       if(o.over)return;
-      file=r[0]||[];
       speak();
+      var was=-1,still=0;
       tick=setInterval(function(){
         if(o.over)return;
-        var c=clock();plan.filter(function(p){return p[0]<=c;}).sort(function(a,b){return a[0]-b[0];}).forEach(function(p){if(o.over)return;var i=plan.indexOf(p);if(i<0)return;plan.splice(i,1);p[1]();});
+        var c=clock();
+        // The device took the sound away halfway: carry on by the ordinary clock
+        if(on){if(c===was){if(++still===20)K.audio();if(still>60){hushAll(.1);on=false;t0=performance.now()-c*1000;}}else still=0;was=c;}
+        plan.filter(function(p){return p[0]<=c;}).sort(function(a,b){return a[0]-b[0];}).forEach(function(p){if(o.over)return;var i=plan.indexOf(p);if(i<0)return;plan.splice(i,1);p[1]();});
       },25);
     });
     return o.done.then(function(){
@@ -227,10 +282,10 @@ function run(){
       else if(left)hushAll(.6);
       if(tail)tail=Math.max(0,tail-(clock()-go));
       return K.tideOut(o,left);
-    }).then(function(){names.forEach(K.forget);});
+    }).then(function(){used.forEach(K.forget);});
   }).then(function(){
     label();
-    if(!t.rest&&!left)setTimeout(function(){Start.play();},tail*1000);
+    setTimeout(function(){K.music(false);if(!t.rest&&!left)Start.play();},tail*1000);
   });
 }
 

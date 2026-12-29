@@ -35,10 +35,10 @@ function playOpening(){
   timer=setTimeout(leave,calm?1200:5400);
 }
 btn.addEventListener('click',playOpening);
-// Once a day on each device, across all three plans
+// Once a day on each device, across all three plans. Not when the phone has just sent the TV into a workout
 try{
   var day=new Date().toDateString();
-  if(localStorage.getItem('lehocky_opening')!==day){localStorage.setItem('lehocky_opening',day);playOpening();}
+  if(!/^#(go|tunnel)-/.test(location.hash)&&localStorage.getItem('lehocky_opening')!==day){localStorage.setItem('lehocky_opening',day);playOpening();}
 }catch(e){}
 
 // ── Finish: the ring closes to exactly what got done ──
