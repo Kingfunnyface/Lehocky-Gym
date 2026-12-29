@@ -1,6 +1,8 @@
-/* ══ LEHOCKY GYM: the tunnel. Music, one of the great speeches and a countdown, then straight into the workout ══
-   Every day has its own speech. All of them are old enough, or public enough, to be free for anyone to use.
-   sound/tunnel/talks.json holds the running order, who said it, and when each line is spoken. */
+/* ══ LEHOCKY GYM: the tunnel. Music, a speech and a countdown, then straight into the workout ══
+   Every day has its own speech. Most were written for this gym around one short line from an athlete or a film; a few are
+   old speeches, or a service's own creed, from start to finish.
+   sound/tunnel/talks.json holds the running order and, for each speech: t its title, l every line and when it is spoken,
+   s its length, and by whose words they are. Where only part of it is theirs, n says when: the name is up for just that long. */
 (function(){
 "use strict";
 var K=Show.kit,L=window.Log,calm=K.calm,data=null,KEY='lehocky_tunnel',DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],esc=K.esc;
@@ -125,7 +127,7 @@ function run(){
     var say=box.querySelector('.tn-say'),by=box.querySelector('.tn-by'),num=box.querySelector('.tn-num'),far=box.querySelector('.tn-crest');
     if(window.Crest)far.appendChild(Crest.mark());
     function put(html,cls){say.className='tn-say '+(cls||'');say.innerHTML=html;void say.offsetWidth;say.classList.add('in');}
-    put('<b>'+esc(t.talk.t)+'</b><span>'+esc(t.talk.by)+'</span>','card');
+    put('<b>'+esc(t.talk.t)+'</b>'+(t.talk.by&&!t.talk.n?'<span>'+esc(t.talk.by)+'</span>':''),'card');
     by.textContent=(matchMedia('(pointer:coarse)').matches&&!(window.TV&&TV.on)?'Tap':'Press any button')+(t.rest?' to stop':' to skip to the countdown');
 
     // The first press jumps to the countdown, the next one goes straight in. Back leaves without starting anything
@@ -153,7 +155,8 @@ function run(){
 
     function lines(at){
       t.talk.l.forEach(function(l){plan.push([at+l[0],function(){put('<b>'+esc(l[1])+'</b>','line');}]);});
-      plan.push([at,function(){by.textContent=t.talk.t+'. '+t.talk.by;}]);
+      plan.push([at-.01,function(){by.textContent='';}]);
+      if(t.talk.by)(t.talk.n||[[0,t.talk.s]]).forEach(function(n){plan.push([at+n[0],function(){by.textContent=t.talk.by;}],[at+n[1],function(){by.textContent='';}]);});
     }
     function countdown(at,level,tone){                                    // at: when "ten" is said, on the tunnel's own clock
       go=at+COUNT;
