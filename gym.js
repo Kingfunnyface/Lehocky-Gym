@@ -191,12 +191,40 @@ function weekBack(){
 }
 new MutationObserver(weekBack).observe($('workoutPanel'),{childList:true});weekBack();
 
-// ── One quote at a time ──
+// ── The quote ticker: every quote scrolls past, then it starts over ──
 (function(){
-  var el=$('quoteLine'),qs=Array.prototype.map.call(document.querySelectorAll('#marqueeTrack .marquee-item'),function(x){return x.textContent;});
-  qs=qs.slice(0,qs.length/2);
+  var line=$('quoteLine'),box=$('ticker'),track=$('marqueeTrack');if(!box||!track)return;
+  var qs=Array.prototype.map.call(track.querySelectorAll('.marquee-item'),function(x){return x.textContent;});
   if(!qs.length)return;
-  var i=Math.floor(Math.random()*qs.length);el.textContent=qs[i];
-  setInterval(function(){el.style.opacity=0;setTimeout(function(){i=(i+1)%qs.length;el.textContent=qs[i];el.style.opacity=1;},600);},45000);
+  // Two copies side by side, so the end runs straight into the start
+  var w=0,copy=document.createElement('div');copy.setAttribute('aria-hidden','true');copy.innerHTML=track.innerHTML;
+  var first=document.createElement('div');while(track.firstChild)first.appendChild(track.firstChild);track.appendChild(first);track.appendChild(copy);
+  var run=null,rate=calm?0:1;
+  function start(){
+    var n=first.getBoundingClientRect().width;if(!n||Math.abs(n-w)<1)return;
+    var at=run?run.currentTime/run.effect.getTiming().duration%1:Math.random();w=n;
+    // The same reading speed on every screen: about four letters' width a second
+    var ms=n/(parseFloat(getComputedStyle(track).fontSize)*3.4)*1000;
+    if(run)run.cancel();
+    run=track.animate([{transform:'translate3d(0,0,0)'},{transform:'translate3d(-'+n+'px,0,0)'}],{duration:ms,iterations:Infinity});
+    run.currentTime=at*ms;hold();
+  }
+  // Stands still while a full screen moment covers it, under the pointer, or when the page is hidden
+  function hold(){if(!run)return;if(document.hidden||box.matches(':hover')||document.querySelector('.stage'))run.pause();else run.play();}
+  ['mouseenter','mouseleave'].forEach(function(e){box.addEventListener(e,hold);});
+  document.addEventListener('visibilitychange',hold);
+  new MutationObserver(hold).observe(document.body,{childList:true});
+  // Settings can switch it off, and so does a device that asks for less motion: then it is one quote at a time
+  var i=Math.floor(Math.random()*qs.length),timer=0;
+  function one(){line.style.opacity=0;setTimeout(function(){i=(i+1)%qs.length;line.textContent=qs[i];line.style.opacity=1;},600);}
+  function show(){
+    var on=rate&&(!window.Show||Show.setting('ticker')!==0);
+    box.hidden=!on;line.hidden=on;clearInterval(timer);
+    if(on)start();else{if(run){run.cancel();run=null;w=0;}line.textContent=qs[i];timer=setInterval(one,45000);}
+  }
+  window.Ticker={show:show};
+  // The setting lives in show.js, which loads after this file
+  document.addEventListener('DOMContentLoaded',show);
+  new ResizeObserver(function(){if(!box.hidden)start();}).observe(first);
 })();
 })();

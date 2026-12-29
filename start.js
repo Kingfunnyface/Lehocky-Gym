@@ -124,14 +124,14 @@ window.Start.night=function(){return Show.idle(info);};
 (function(){
   var d=document.getElementById('settingsDrawer');if(!d)return;
   var s=document.createElement('div');s.className='drawer-section';
-  s.innerHTML='<div class="drawer-section-title">This screen</div>'+[['voice','Announcer voice and sounds'],['walkin','Walk-in when you start a workout'],['music','Play my playlist after the walk-in'],['night','Night screen when nobody is training']].concat(TV.on?[['full','Fill the screen when I start']]:[]).map(function(o){
+  s.innerHTML='<div class="drawer-section-title">This screen</div>'+[['voice','Announcer voice and sounds'],['walkin','Walk-in when you start a workout'],['music','Play my playlist after the walk-in'],['night','Night screen when nobody is training'],['ticker','Quotes scroll along the bottom']].concat(TV.on?[['full','Fill the screen when I start']]:[]).map(function(o){
     return '<label class="switch"><input type="checkbox" data-set="'+o[0]+'"'+(Show.setting(o[0])===0?'':' checked')+'><span>'+o[1]+'</span></label>';}).join('')+
     '<label class="switch"><input type="checkbox" id="isTv"'+(TV.on?' checked':'')+'><span>This is the gym TV</span></label>'+
     (TV.on?'<div class="fit-row"><span>Picture size</span>'+[100,98,96,94,92].map(function(p){return '<button type="button" data-fit="'+p+'" aria-pressed="'+(p===(Show.setting('fit')||100))+'">'+p+'%</button>';}).join('')+'</div>':'')+
     '<a class="drawer-btn" href="connect.html">Connect phone and TV</a><button type="button" class="drawer-btn" id="nightNow">Show the night screen now</button>';
   d.insertBefore(s,d.children[1]);
   s.addEventListener('change',function(e){
-    var k=e.target.dataset.set;if(k)Show.setting(k,e.target.checked?1:0);
+    var k=e.target.dataset.set;if(k)Show.setting(k,e.target.checked?1:0);if(k==='ticker'&&window.Ticker)Ticker.show();
     if(e.target.id==='isTv'){Show.setting('tv',e.target.checked?1:0);location.reload();}
   });
   s.addEventListener('click',function(e){
