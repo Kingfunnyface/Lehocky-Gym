@@ -43,10 +43,10 @@ document.addEventListener('DOMContentLoaded',function(){
   function plan(){return window.Start&&window.Log;}
   function resting(){return document.getElementById('timerFormatBadge').textContent==='Rest';}
   function rounds(){return timerRunning&&!resting()&&(timerFormat==='rft'||timerFormat==='amrap');}
-  function lifting(){return document.querySelector('.page').classList.contains('timer-sm');}
+  function lifting(){return document.querySelector('.page').classList.contains('timer-sm')&&!!document.querySelector('[data-rest]');}
   function once(){
-    if(timerRunning){if(resting())timerReset();else timerPause();}
-    else if(lifting()&&!resting()){var r=Show.setting('rest')||90,b=document.querySelector('[data-rest="'+r+'"]')||document.querySelector('[data-rest]');b.click();}
+    if(timerRunning){if(resting())timerReset();else if(timerFormat==='fortime')timerStop();else timerPause();}      // for time: stopping is what saves the result
+    else if(lifting()&&!(resting()&&timerSecs>0)){var r=Show.setting('rest')||90,b=document.querySelector('[data-rest="'+r+'"]')||document.querySelector('[data-rest]');b.click();}
     else timerStart();
   }
   function next(){
@@ -83,7 +83,7 @@ document.addEventListener('DOMContentLoaded',function(){
       if(Start.ready())t='starts the workout';
       else if(!document.querySelector('#workoutPanel .ex-row'))t='';
       else if(rounds())t='pauses. Twice marks a round';
-      else if(timerRunning)t=resting()?'skips the rest':'pauses the clock';
+      else if(timerRunning)t=resting()?'skips the rest':timerFormat==='fortime'?'stops the clock and saves your time':'pauses the clock';
       else t=(lifting()?'starts a rest':'starts the clock')+(document.querySelector('#workoutPanel .ex-row[data-key]:not(.done)')?'. Twice checks off the next one':'');
       t=t&&'Play/Pause on the remote '+t;
       if(hint.textContent!==t)hint.textContent=t;
@@ -99,7 +99,9 @@ document.addEventListener('DOMContentLoaded',function(){
   };
   function wanted(){
     if(document.hidden||!window.Start)return false;
-    return Start.running()||!!document.querySelector('.stage.idle')&&Start.quiet()<45*60000;
+    // A workout nobody ended must not keep the screen on all day
+    var q=Start.quiet()/60000;
+    return Start.running()&&(q<(on?60:20)||window.timerRunning&&q<180)||!!document.querySelector('.stage.idle')&&q<45;
   }
   function reel(){                                          // no wake lock here: a tiny silent film does the same job
     if(film)return;

@@ -100,12 +100,32 @@ function openSets(btn){
     var n=Number(String(v).replace(',','.'));
     return isFinite(n)&&n>=0&&n<=(f==='w'?1500:9999)?Math.round(n*100)/100:NaN;
   }
+  // What is saved, as this sheet last knew it. Anything else in there came from another device
+  var known=JSON.stringify(mine?mine.s:[]),ours=false;
+  function merge(){
+    if(!box.isConnected){document.removeEventListener('gym:journal',merge);return;}
+    if(ours)return;
+    var cur=J.get(k),now=cur?cur.s:[],txt=JSON.stringify(now);if(txt===known)return;
+    var gone=JSON.parse(known).map(String),came=[];known=txt;
+    now.forEach(function(s){var i=gone.indexOf(String(s));if(i>=0)gone.splice(i,1);else came.push(s);});
+    gone.forEach(function(g){var r=rows.filter(function(x){return x.ok&&String([clean(x.w,'w'),clean(x.r,'r')])===g;})[0];if(r)r.ok=false;});
+    var f=document.activeElement,here=f&&f.tagName==='INPUT'&&list.contains(f)?rows[+f.dataset.i]:null,part=here&&f.dataset.f;
+    came.forEach(function(s){
+      // It takes the next free place. What is being typed there moves down one
+      var i=rows.findIndex(function(x){return !x.ok;}),spare=rows.length-1;
+      rows.splice(i<0?rows.length:i,0,{w:s[0],r:s[1],ok:true});
+      if(i>=0&&!rows[spare+1].ok&&rows[spare+1]!==here)rows.pop();
+    });
+    var at=here?'input[data-i="'+rows.indexOf(here)+'"][data-f="'+part+'"]':'';
+    draw();if(at&&list.querySelector(at))list.querySelector(at).focus({preventScroll:true});
+  }
+  document.addEventListener('gym:journal',merge);
   function save(){
     var s=rows.filter(function(x){return x.ok;}).map(function(x){return [clean(x.w,'w'),clean(x.r,'r')];});
-    var good=true;
+    var good=true;ours=true;known=JSON.stringify(s);
     if(s.length)good=J.put(k,{k:'sets',p:PLAN,slot:sl,name:name,t:t,kind:kind,s:s});
     else if(J.get(k))good=J.remove(k);
-    refresh();return good;
+    ours=false;refresh();return good;
   }
   function refresh(){
     var b=[].filter.call(panel.querySelectorAll('.log-btn'),function(x){return x.dataset.name===name&&x.dataset.slot===sl;})[0];

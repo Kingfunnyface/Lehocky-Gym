@@ -527,7 +527,7 @@ button.fam-row:hover{background:var(--panel)}
 .rm-clock{text-align:center;margin:1rem 0;padding:1.1rem;background:linear-gradient(#0a181c 45%,var(--tide));border-radius:1rem}
 .rm-clock span{display:block;font-weight:700;font-size:1.2rem;min-height:1.4em}.rm-clock b{display:block;font-weight:800;font-stretch:122%;font-size:min(5.6rem,22vw);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
 .rm-row{display:flex;gap:.5rem;margin:.5rem 0}.rm-row button{flex:1;min-width:0;min-height:3.6rem;padding:.2rem;background:var(--card);border:1px solid #58757a;border-radius:.7rem;font-weight:700;font-size:1.15rem}
-.rm-row button[hidden]{display:none}.rm-row .go{flex:1.6;background:var(--lamp);border-color:var(--lamp);color:var(--ink);font-weight:800;font-size:1.5rem}
+.rm-row[hidden],.rm-row button[hidden]{display:none}.rm-row .go{flex:1.6;background:var(--lamp);border-color:var(--lamp);color:var(--ink);font-weight:800;font-size:1.5rem}
 .rm-row button[aria-pressed=true]{background:var(--moon);color:var(--ink)}
 .sheet h3{font-weight:700;font-size:1.1rem;margin-top:.9rem}.rm-note{color:var(--lamp);font-weight:600;min-height:1.5em}
 

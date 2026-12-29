@@ -6,13 +6,16 @@
 /* The gym's database address, once there is one: 'my-gym-default-rtdb.firebaseio.com'. It isn't a secret.
    With it filled in, the TV shows its QR code without anyone typing. */
 var DB='';
-var J=window.Journal,CFG='lehocky_sync',ST='lehocky_sync_state',subtle=window.crypto&&crypto.subtle,te=new TextEncoder(),td=new TextDecoder();
+var J=window.Journal,CFG='lehocky_sync',ST='lehocky_sync_state',TRY='lehocky_sync_try',subtle=window.crypto&&crypto.subtle,te=new TextEncoder(),td=new TextDecoder();
 function load(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
 function store(k,v){try{if(v)localStorage.setItem(k,JSON.stringify(v));else localStorage.removeItem(k);return true;}catch(e){return false;}}
 var cfg=load(CFG),st=load(ST),key=null,macKey=null,room='',offset=(cfg&&cfg.off)||0,status=cfg?'connecting':'off',tvSeen=null,streams=[],retry=0,ready=false;
 var isTV=function(){return !!(window.TV&&TV.on);},plan=function(){return window.Log&&Log.plan;};
 function now(){return Date.now()+offset;}
 function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
+// Every connection has its own number, so an answer meant for an earlier one is ignored
+var gen=0,epoch=0;
+function stillOn(){var g=gen;return function(v){if(g!==gen)throw {stale:true};return v;};}
 function setStatus(s){if(status===s)return;status=s;document.dispatchEvent(new CustomEvent('gym:sync'));}
 
 // ── Address and keys ──
@@ -34,9 +37,8 @@ function newSecret(){return b64(crypto.getRandomValues(new Uint8Array(32))).repl
 function sha(s){return subtle.digest('SHA-256',te.encode(s));}
 function keys(secret){
   return Promise.all([sha('lehocky room '+secret),sha('lehocky key '+secret),sha('lehocky names '+secret)]).then(function(h){
-    room=hex(h[0]);
-    return Promise.all([subtle.importKey('raw',h[1],'AES-GCM',false,['encrypt','decrypt']),subtle.importKey('raw',h[2],{name:'HMAC',hash:'SHA-256'},false,['sign'])]);
-  }).then(function(k){key=k[0];macKey=k[1];});
+    return Promise.all([subtle.importKey('raw',h[1],'AES-GCM',false,['encrypt','decrypt']),subtle.importKey('raw',h[2],{name:'HMAC',hash:'SHA-256'},false,['sign']),hex(h[0])]);
+  }).then(function(k){if(!cfg||cfg.k!==secret)return;key=k[0];macKey=k[1];room=k[2];});
 }
 function lock(o){
   var iv=crypto.getRandomValues(new Uint8Array(12));
@@ -93,64 +95,118 @@ function apply(list){
     for(var i=1;i<p.length-1;i++)q=q[p[i]]=q[p[i]]&&typeof q[p[i]]==='object'?q[p[i]]:{};
     if(x.v===undefined)delete q[p[p.length-1]];else q[p[p.length-1]]=x.v;
   });
-  var names=Object.keys(touched);if(!names.length)return;
-  names.forEach(function(s){
-    if(s==='lehocky_journal'){var t=touched[s];J.sync(function(d){d.e=t.e||{};d.runs=t.runs||{};});return;}
-    store(s,touched[s]);
+  // Started over elsewhere: the week isn't sent while a start date is set, so it goes back to 1 here too
+  list.forEach(function(x){
+    var p=JSON.parse(x.p),o=touched[p[0]];
+    if(o&&PLANS[p[0]]&&p[1]==='programStart'&&!x.v&&!list.some(function(y){return y.p===JSON.stringify([p[0],'week'])&&y.v;})){delete o.week;delete o.weekOverride;}
+  });
+  var lost=[];
+  Object.keys(touched).forEach(function(s){
+    if(s==='lehocky_journal'){var t=touched[s];if(!J.sync(function(d){d.e=t.e||{};d.runs=t.runs||{};}))lost.push(s);return;}
+    if(!store(s,touched[s])){lost.push(s);return;}
+    if(s==='lehocky_bodyweight'&&window.BW){
+      // The page keeps its own copy: bring it up to date, or its next save would undo this
+      BW.w={};['start','goal','startDate'].forEach(function(f){BW[f]=null;});Object.assign(BW,touched[s]);late=true;
+    }
     if(PLANS[s]&&PLANS[s]===plan()){
+      Object.keys(FRESH).forEach(function(f){if(f in state&&!(f in touched[s]))state[f]=FRESH[f]&&typeof FRESH[f]==='object'?{}:FRESH[f];});      // a program that was started over
       Object.keys(touched[s]).forEach(function(f){if(f!=='day')state[f]=touched[s][f];});
+      if(isTV()&&window.Start&&Start.poke)Start.poke();
       if(state.programStart&&!state.weekOverride)state.week=getWeekFromStart(state.programStart);
       if(document.querySelector('.sheet-wrap'))late=true;else renderAll();
     }
     if(s==='lehocky_family')document.dispatchEvent(new CustomEvent('gym:family'));
   });
+  return lost;
 }
-var late=false;setInterval(function(){if(late&&!document.querySelector('.sheet-wrap')){late=false;renderAll();}},700);
+var FRESH={week:1,round:1,deload:false,weekOverride:false,programStart:null,raceDate:null,done:{},skipped:{},swap:{}};
+var late=false;setInterval(function(){if(late&&!document.querySelector('.sheet-wrap,.weight-modal.open')){late=false;if(window.renderAll)renderAll();}},700);
 
 // ── Send what changed here ──
-function save(){store(ST,st);}
+function save(){return store(ST,st);}
+// Another tab on this device shares the same records: keep whichever is newer
+function catchUp(n){
+  if(!n||!n.s)return;
+  if(!st){st=n;return;}
+  Object.keys(n.s).forEach(function(p){if(!st.s[p]||n.s[p][1]>st.s[p][1]){st.s[p]=n.s[p];if(n.o&&n.o[p])st.o[p]=1;else delete st.o[p];}});
+  st.last=Math.max(st.last,n.last||0);
+}
+window.addEventListener('storage',function(e){
+  if(e.key===ST&&e.newValue&&cfg&&!moving)try{catchUp(JSON.parse(e.newValue));}catch(x){}
+  if(e.key===CFG&&!moving){
+    var n=load(CFG);
+    if(cfg&&(!n||n.k!==cfg.k)){stop();gen++;epoch++;busy=false;cfg=null;key=null;ready=false;st=null;tvSeen=null;setStatus('off');pill();}
+    if(n&&!cfg){cfg=n;st=load(ST);setStatus('connecting');connect();}
+  }
+});
+/* Notes what changed here and when, connected or not. The time is what decides between two edits later */
 function scan(){
-  if(!ready)return;
+  if(!cfg||!st||moving)return;
   var f=flatten(),n=0;
+  // A whole list that vanished was lost by the browser, not cleared by anyone: get it back instead of deleting it everywhere
+  ['lehocky_journal','lehocky_bodyweight','lehocky_family','lehocky_goals'].forEach(function(s){
+    if(load(s))return;
+    var gone=Object.keys(st.s).filter(function(p){return st.s[p][0]!==''&&JSON.parse(p)[0]===s;});if(!gone.length)return;
+    gone.forEach(function(p){delete st.s[p];delete st.o[p];});st.last=0;save();if(ready)setTimeout(connect,0);
+  });
   Object.keys(f).forEach(function(p){var h=hash(f[p]),s=st.s[p];if(!s||s[0]!==h){st.s[p]=[h,now()];st.o[p]=1;n++;}});
   Object.keys(st.s).forEach(function(p){if(!(p in f)&&st.s[p][0]!==''){st.s[p]=['',now()];st.o[p]=1;n++;}});
   if(n)save();
   flush();
 }
-var busy=false;
+var busy=false,moving=false,caught=false;
+window.addEventListener('pagehide',scan);
 function flush(){
   var list=Object.keys(st.o).slice(0,60);
-  if(!ready||busy||!list.length)return Promise.resolve();
+  if(!ready||!caught||busy||moving||!list.length)return Promise.resolve();       // never send before knowing what the others did
   busy=true;
-  var f=flatten(),sent={},body={};
+  var f=flatten(),sent={},body={},was=epoch;
   return Promise.all(list.map(function(p){
     var a=st.s[p]?st.s[p][1]:now(),o={p:p,a:a};if(p in f)o.v=JSON.parse(f[p]);
     sent[p]=a;
     return Promise.all([idOf(p),lock(o)]).then(function(r){body[r[0]]={t:STAMP,c:r[1]};});
   })).then(function(){return call('PATCH','rooms/'+room+'/items',body,'print=silent');}).then(function(){
+    if(was!==epoch)return;
     list.forEach(function(p){if(st.s[p]&&st.s[p][1]===sent[p])delete st.o[p];});
     save();busy=false;setStatus('on');
     if(Object.keys(st.o).length)return flush();
     document.dispatchEvent(new CustomEvent('gym:sync'));
-  },function(e){busy=false;fail(e);});
+  },function(e){if(was!==epoch)return;busy=false;fail(e);});
 }
 // ── Take in what changed elsewhere: the newest edit wins ──
 function take(items){
   if(!items||typeof items!=='object')return Promise.resolve(0);
   var ids=Object.keys(items).filter(function(i){return items[i]&&items[i].c;});
+  var was=epoch;
   return Promise.all(ids.map(function(i){return open(items[i].c).then(function(x){return x&&typeof x.p==='string'?{x:x,t:items[i].t}:null;});})).then(function(all){
-    var fresh=[];
+    if(was!==epoch||!st)return 0;
+    scan();                                                      // what was just done here counts, even if it hasn't been noted yet
+    var fresh=[],before={},last=st.last,lost=[];
     all.forEach(function(r){
       if(!r)return;
       if(r.t>st.last)st.last=r.t;
-      var s=st.s[r.x.p];if(s&&s[1]>=r.x.a)return;
+      var s=st.s[r.x.p];if(s&&s[1]>=r.x.a){if(s[1]>r.x.a)st.o[r.x.p]=1;return;}       // older than ours: send ours again, so new devices get the right one
+      before[r.x.p]=[s,st.o[r.x.p],r.t];
       st.s[r.x.p]=[r.x.v===undefined?'':hash(JSON.stringify(r.x.v)),r.x.a];delete st.o[r.x.p];fresh.push(r.x);
     });
-    if(fresh.length)apply(fresh);
-    if(all.length)save();
+    if(!all.length)return 0;
+    if(!save())lost=STORES;else if(fresh.length)lost=apply(fresh)||[];
+    if(lost.length){
+      // No room to keep it: act as if it never arrived, so it isn't mistaken for a deletion, and ask for it again next time
+      Object.keys(before).forEach(function(p){
+        if(lost.indexOf(JSON.parse(p)[0])<0)return;
+        var b=before[p];if(b[0])st.s[p]=b[0];else delete st.s[p];if(b[1])st.o[p]=1;held=Math.min(held,b[2]);
+      });
+      if(!told){told=true;toast("This device is out of storage, so it can't keep what the others send.",true);}
+    }
+    if(held<Infinity)st.last=Math.max(last<held?last:0,Math.min(st.last,held-1));
+    if(held<Infinity)save();
+    flush();
     return fresh.length;
   });
 }
+
+var held=Infinity,told=false;
 
 // ── Streams ──
 function listen(path,q,fn){
@@ -171,12 +227,13 @@ function again(){
 function fail(e){if(e&&e.denied){stop();setStatus('denied');}else if(status!=='denied')again();}
 function connect(){
   if(!cfg||!subtle)return;
-  stop();
-  (key?Promise.resolve():keys(cfg.k)).then(hello).then(function(){
-    st=st||{last:0,s:{},o:{}};ready=true;
+  stop();gen++;held=Infinity;caught=false;
+  var same=stillOn();catchUp(load(ST));
+  (key?Promise.resolve():keys(cfg.k)).then(same).then(hello).then(same).then(function(){
+    st=st||{last:0,s:{},o:{}};ready=true;scan();
     return call('GET','rooms/'+room+'/items',undefined,'orderBy=%22t%22&startAt='+(st.last+1));
-  }).then(take).then(function(){
-    scan();
+  }).then(same).then(take).then(same).then(function(){
+    caught=true;scan();
     listen('rooms/'+room+'/items','orderBy=%22t%22&startAt='+(st.last+1),function(d,type){
       var p=d.path.split('/').filter(Boolean),m={};
       if(!p.length)m=d.data;else if(p.length===1)m[p[0]]=d.data;else{call('GET','rooms/'+room+'/items/'+p[0]).then(function(v){m[p[0]]=v;return take(m);}).catch(function(){});return;}
@@ -188,7 +245,7 @@ function connect(){
       Object.keys(m).forEach(function(k){if(m[k]&&m[k].c)open(m[k].c).then(function(x){if(x)hear(k,x,m[k].t);});});
     });
     lastTV='';setStatus('on');
-  }).catch(fail);
+  }).catch(function(e){if(!e||!e.stale)fail(e);});
 }
 // Says this device is here, and learns how far off its clock is
 function hello(){
@@ -253,10 +310,15 @@ function flash(x){
   Show.banner({best:!!x.best,small:x.best==='heaviest'?'Heaviest yet: '+text(x.name,60):x.best?'New best: '+text(x.name,60):text(x.name,60),big:text(x.text,40),sound:x.best?'record':'',say:x.best?[x.best==='heaviest'?'heaviest':'pr']:null});
 }
 var FILES={lifting:'index.html',hyrox:'hyrox.html',garage:'garage.html'};
-function obey(x){
+function obey(x,again){
   var d=/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/.test(x.d)?x.d:'';
   if(x.do==='night'){if(plan()&&!Show.busy())Start.night();return;}
-  if(document.querySelector('.stage')){if(Show.busy())Show.stop();else document.querySelector('.stage').click();if(x.do==='skip')return;}
+  if(document.querySelector('.stage')){
+    if(Show.busy())Show.stop();else document.querySelector('.stage').click();
+    if(x.do==='skip')return;
+    // The water takes a second to go out. Nothing can start until it has
+    if(!again){var n=0,t=setInterval(function(){if(!document.querySelector('.stage')&&!Show.busy()||++n>40){clearInterval(t);obey(x,true);}},100);return;}
+  }
   if(x.do==='plan'&&x.p===plan())return;
   if(x.do==='plan'||x.do==='begin'&&x.p!==plan()){if(FILES[x.p])location.href=FILES[x.p]+(x.do==='begin'&&d?'#go-'+d:'');return;}
   if(!plan())return;
@@ -286,7 +348,7 @@ function remote(){
   var box=Log.openSheet('TV remote','<div class="sheet-top"><div><h2>TV remote</h2><p class="sheet-goal" id="rmWhat"></p></div><button type="button" class="sheet-x">Close</button></div>'+
     '<div class="rm-clock"><span id="rmBadge"></span><b id="rmTime"></b><span id="rmSub"></span></div>'+
     '<div class="rm-row"><button type="button" class="go" id="rmGo"></button><button type="button" id="rmRound">Round done</button><button type="button" data-do="reset">Reset</button></div>'+
-    '<h3>Rest</h3><div class="rm-row">'+[].map.call(document.querySelectorAll('[data-rest]'),function(b){return '<button type="button" data-n="'+b.dataset.rest+'">'+b.textContent+'</button>';}).join('')+'</div>'+
+    '<h3 class="rm-rest">Rest</h3><div class="rm-row rm-rest">'+[60,90,120,180].map(function(n){return '<button type="button" data-n="'+n+'">'+fmtTime(n).replace(/^0/,'')+'</button>';}).join('')+'</div>'+
     '<h3>Day</h3><div class="rm-row rm-days">'+J.DAYS.map(function(d){return '<button type="button" data-d="'+d+'">'+d+'</button>';}).join('')+'</div>'+
     '<h3>Plan</h3><div class="rm-row">'+[['lifting','Lifting'],['hyrox','HYROX'],['garage','Garage']].map(function(p){return '<button type="button" data-p="'+p[0]+'">'+p[1]+'</button>';}).join('')+'</div>'+
     '<div class="rm-row"><button type="button" id="rmWork"></button><button type="button" data-do="night">Night screen</button></div><p class="rm-note" id="rmNote"></p>');
@@ -301,6 +363,7 @@ function remote(){
     set($('rmGo'),x.show?'Skip':x.run?'Pause':'Start');$('rmRound').hidden=x.rounds===null||x.rounds===undefined;
     set($('rmRound'),'Round done'+(x.rounds?' ('+x.rounds+')':''));
     set($('rmWork'),x.start?'Start workout':'End workout');
+    box.querySelectorAll('.rm-rest').forEach(function(e){e.hidden=x.plan==='hyrox';});      // that page has no rest timer
     box.querySelectorAll('[data-d]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.d===x.day);});
     box.querySelectorAll('[data-p]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.p===x.plan);});
     set($('rmNote'),there&&!x.sound?'The TV is silent until you press the middle button on its own remote once.':'');
@@ -318,40 +381,58 @@ function remote(){
 }
 
 // ── Joining ──
-function begin(db,secret){cfg={db:db,k:secret,id:Math.random().toString(36).slice(2,12)};key=null;ready=false;return keys(secret);}
-function drop(){stop();cfg=null;key=null;ready=false;st=null;tvSeen=null;store(CFG,null);store(ST,null);setStatus('off');pill();}
+function begin(db,secret){stop();clearTimeout(againTimer);againTimer=0;gen++;epoch++;busy=false;moving=true;cfg={db:db,k:secret,id:Math.random().toString(36).slice(2,12)};key=null;ready=false;return keys(secret);}
+function drop(){stop();clearTimeout(againTimer);againTimer=0;gen++;epoch++;busy=false;moving=false;cfg=null;key=null;ready=false;st=null;tvSeen=null;store(CFG,null);store(ST,null);setStatus('off');pill();}
+function joined(){if(!store(CFG,cfg)||!save())throw new Error('full');moving=false;ready=true;setStatus('connecting');connect();}
+// The connection as it is now, to go back to if a new one doesn't work out
+function current(){return cfg&&!moving?{cfg:cfg,st:st,key:key,macKey:macKey,room:room}:null;}
+function putBack(o){
+  if(!o){drop();return;}
+  gen++;epoch++;busy=false;moving=false;ready=false;cfg=o.cfg;st=o.st;key=o.key;macKey=o.macKey;room=o.room;store(CFG,cfg);save();status='';setStatus('connecting');connect();
+}
 // The first device: claims the database, then sends everything it has
 function create(text){
-  var db=address(text||DB);
+  var db=address(text||DB),old=current();
   if(!db)return Promise.reject(new Error('address'));
-  return begin(db,newSecret()).then(function(){return call('PUT','owner',room);}).then(function(){
-    st={last:0,s:{},o:{}};store(CFG,cfg);save();ready=true;setStatus('connecting');connect();
-  }).catch(function(e){drop();throw e.denied?new Error('taken'):e;});
+  // The code is kept from before the claim: if the answer gets lost on the way, the next try still fits
+  var t=load(TRY),secret=t&&t.db===db&&t.k||newSecret();store(TRY,{db:db,k:secret});
+  return begin(db,secret).then(function(){return call('PUT','owner',room);}).catch(function(e){
+    if(!e.denied)throw e;
+    return call('GET','rooms/'+room+'/dev').catch(function(x){if(x.denied)store(TRY,null);throw x;});      // already claimed, maybe by us
+  }).then(function(){st={last:0,s:{},o:{}};joined();store(TRY,null);})
+  .catch(function(e){putBack(old);throw e.denied?new Error('taken'):e;});
 }
-/* Every other device. Both histories are kept. For the place in each plan, either the gym's or this one's is used */
+/* Every other device. Both histories are kept. Each plan's place (week, check-offs, dates) comes from the gym,
+   or from this device if the gym has never used that plan, or if "mine" is chosen and it has been used here */
+function planOf(p){var a=JSON.parse(p);return PLANS[a[0]]||(a[0]==='lehocky_journal'&&a[1]==='runs'?a[2]:'');}
+function usedPlans(f){
+  var u={};
+  Object.keys(f).forEach(function(p){var a=JSON.parse(p),v=f[p];if(PLANS[a[0]]&&v!==undefined&&(a[1]==='done'||/^(programStart|raceDate)$/.test(a[1])&&v!=='null'||a[1]==='week'&&v!=='1'))u[PLANS[a[0]]]=1;});
+  return u;
+}
 function join(link,mine){
-  var m=parse(link);if(!m)return Promise.reject(new Error('link'));
-  var got;
+  var m=parse(link),old=current();if(!m)return Promise.reject(new Error('link'));
+  if(old&&old.cfg.k===m.k&&status!=='denied'){connect();return Promise.resolve(0);}
   return begin(m.db,m.k).then(function(){return call('GET','rooms/'+room+'/items');}).then(function(items){
     return Promise.all(Object.keys(items||{}).map(function(i){return open(items[i].c).then(function(x){return x&&{x:x,t:items[i].t};});}));
   }).then(function(all){
-    got=all.filter(Boolean);
+    var got=all.filter(function(r){return r&&typeof r.x.p==='string';}),here=flatten(),gym={},use=[],clear=[],has={};
     st={last:0,s:{},o:{}};
-    var here=flatten(),use=[],planned=function(p){var a=JSON.parse(p);return !!PLANS[a[0]]||a[0]==='lehocky_journal'&&a[1]==='runs';};
-    var theirs=got.some(function(r){return planned(r.x.p);}),clear=[];
-    if(theirs&&!mine)Object.keys(here).forEach(function(p){if(planned(p))clear.push({p:p});});
+    got.forEach(function(r){if(r.x.v!==undefined){gym[r.x.p]=JSON.stringify(r.x.v);has[planOf(r.x.p)]=1;}});
+    var usedHere=usedPlans(here),usedThere=usedPlans(gym);
+    function ownPlan(q){return !!usedHere[q]&&(mine||!usedThere[q]);}
+    Object.keys(here).forEach(function(p){var q=planOf(p);if(q&&has[q]&&!ownPlan(q))clear.push({p:p});});
     got.forEach(function(r){
-      var x=r.x,j=x.p in here?here[x.p]:null;if(r.t>st.last)st.last=r.t;
-      var ours=j!==null&&(planned(x.p)?mine:x.v===undefined||JSON.parse(x.p)[1]==='e'&&(JSON.parse(j).at||0)>((x.v||{}).at||0));
-      if(planned(x.p)&&mine&&j===null&&x.v!==undefined){st.s[x.p]=[hash(JSON.stringify(x.v)),x.a];return;}      // gone here, so it goes everywhere
+      var x=r.x,j=x.p in here?here[x.p]:null,q=planOf(x.p);if(r.t>st.last)st.last=r.t;
       st.s[x.p]=[x.v===undefined?'':hash(JSON.stringify(x.v)),x.a];
-      if(!ours)use.push(x);
+      if(q){if(!ownPlan(q))use.push(x);return;}                  // our own: what the gym has and we don't then goes everywhere as gone
+      if(j===null||x.v!==undefined&&!(JSON.parse(x.p)[1]==='e'&&(JSON.parse(j).at||0)>(x.v.at||0)))use.push(x);
     });
     if(window.Moved)Moved.quiet();
-    apply(clear.concat(use));
-    store(CFG,cfg);save();ready=true;setStatus('connecting');connect();
+    if(apply(clear.concat(use)).length)throw new Error('full');
+    joined();
     return got.length;
-  }).catch(function(e){if(!ready)drop();throw e.denied?new Error('refused'):e;});
+  }).catch(function(e){putBack(old);throw e.denied?new Error('refused'):e;});
 }
 function parse(link){
   var m=/[#&]k=([\w-]{43})(?:&d=([\w.:-]+))?/.exec(String(link||'')),db=m&&address(m[2]||DB);
@@ -363,8 +444,10 @@ function devices(){
     return Promise.all(Object.keys(d||{}).map(function(i){return open(d[i].c).then(function(x){return x&&{name:x.n,tv:x.tv,me:i===cfg.id,ago:Math.max(0,now()-d[i].t)};});}));
   }).then(function(l){return l.filter(Boolean).sort(function(a,b){return a.ago-b.ago;});});
 }
-function erase(){return call('DELETE','rooms/'+room,undefined,'').then(drop);}
-window.Sync={on:function(){return !!cfg;},status:function(){return status;},address:address,preset:function(){return !!address(DB);},create:create,join:join,leave:drop,erase:erase,parse:parse,link:link,devices:devices,send:send,
+// Empties the database and gives it up, so it can be claimed again. "bye" proves this device knows whose it is
+function erase(){var b={owner:null,bye:room};b['rooms/'+room]=null;return call('PATCH','',b).then(drop);}
+function leave(){if(cfg&&key)call('DELETE','rooms/'+room+'/dev/'+cfg.id).catch(function(){});drop();}
+window.Sync={on:function(){return !!cfg;},status:function(){return status;},address:address,preset:function(){return !!address(DB);},create:create,join:join,leave:leave,erase:erase,parse:parse,link:link,devices:devices,send:send,
   tvElsewhere:function(){return !!cfg&&!isTV()&&tvThere();},works:function(){return !!subtle;},wait:wait,pending:function(){return st?Object.keys(st.o).length:0;}};
 // The connect page decides for itself when it was opened with a code
 if(cfg)connect();

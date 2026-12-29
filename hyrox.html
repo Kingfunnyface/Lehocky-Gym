@@ -148,6 +148,7 @@
         <div class="cfg-row">
           <label for="cfgFormat">Format</label>
           <select class="cfg-select" id="cfgFormat" onchange="updateTimerConfig()">
+            <option value="countdown">Countdown</option>
             <option value="amrap">AMRAP</option>
             <option value="rft">Rounds For Time</option>
             <option value="emom">EMOM</option>
@@ -927,13 +928,13 @@ function autoConfigTimer(fmt,mins,rounds){
 function updateTimerConfig(){
   var fmt=document.getElementById('cfgFormat').value;
   timerFormat=fmt;
-  document.getElementById('cfgTimeRow').style.display=(fmt==='amrap'||fmt==='emom'||fmt==='fortime')?'flex':'none';
+  document.getElementById('cfgTimeRow').style.display=(fmt==='countdown'||fmt==='amrap'||fmt==='emom'||fmt==='fortime')?'flex':'none';
   document.getElementById('cfgRoundsRow').style.display=fmt==='rft'?'flex':'none';
   document.getElementById('cfgWorkRow').style.display=fmt==='tabata'?'flex':'none';
   document.getElementById('cfgRestRow').style.display=fmt==='tabata'?'flex':'none';
   document.getElementById('cfgSetsRow').style.display=fmt==='tabata'?'flex':'none';
   document.getElementById('roundsDisplay').style.display=(fmt==='amrap'||fmt==='fortime'||fmt==='rft')?'flex':'none';
-  var labels={amrap:'AMRAP',rft:'Rounds for time',emom:'EMOM',tabata:'TABATA',fortime:'For time'};
+  var labels={countdown:'Countdown',amrap:'AMRAP',rft:'Rounds for time',emom:'EMOM',tabata:'TABATA',fortime:'For time'};
   document.getElementById('timerFormatBadge').textContent=labels[fmt]||fmt.toUpperCase();
   timerReset();
 }
@@ -950,11 +951,11 @@ function timerReset(){
   var big=document.getElementById('timerBig');
   big.classList.remove('running','rest-phase');
   var fmt=timerFormat;
-  if(fmt==='amrap'||fmt==='emom'){
+  if(fmt==='countdown'||fmt==='amrap'||fmt==='emom'){
     var mins=parseInt(document.getElementById('cfgMins').value)||20;
     timerSecs=mins*60;timerTotalSecs=mins*60;timerDir='down';
     big.textContent=fmtTime(timerSecs);
-    document.getElementById('timerSub').textContent=mins+' minute cap';
+    document.getElementById('timerSub').textContent=fmt==='countdown'?mins+' minute countdown':mins+' minute cap';
   }else if(fmt==='rft'){
     timerSecs=0;timerDir='up';timerRftTarget=parseInt(document.getElementById('cfgRounds').value)||4;
     big.textContent='00:00';

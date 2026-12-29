@@ -192,7 +192,7 @@ function pick(e){
     $('repBtn').onclick=function(){if(confirm(window.Sync&&Sync.on()?'Replace everything with the backup? Your other connected devices change too.':'Replace everything on this device with the backup?'))finish(J.replaceWith(pending),'Backup loaded');};
   });
 }
-function finish(ok,msg){pending=null;if(ok){refresh();gymToast(msg);}else gymToast("Couldn't load it. Nothing here was changed.",true);}
+function finish(ok,msg){if(ok){pending=null;refresh();gymToast(msg);}else gymToast("Couldn't load it. Nothing here was changed.",true);}
 
 // ── Tabs ──
 var TABS=['days','lifts','moved','backup'];

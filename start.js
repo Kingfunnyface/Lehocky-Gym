@@ -8,6 +8,7 @@ function id(){return J.dayStr(new Date())+'|'+L.plan+'|'+L.slot();}
 function trainable(){return !!panel.querySelector('.ex-row');}
 function done(){var p=panel.querySelector('.prog-pct');return p?parseInt(p.textContent,10)||0:0;}
 function started(){return get().id===id();}
+function mark(){put({id:id(),at:Date.now()});label();}
 
 // ── One big button: Start workout, then End workout ──
 btn.removeAttribute('onclick');
@@ -19,12 +20,15 @@ function label(){
 btn.addEventListener('click',function(){if(btn.classList.contains('start'))begin();else end();});
 new MutationObserver(label).observe(panel,{childList:true});
 document.addEventListener('gym:journal',function(){setTimeout(label,0);});
-// Starting the clock by hand also starts the workout
-setInterval(function(){if(timerRunning&&btn.classList.contains('start')){put({id:id(),at:Date.now()});label();}},1000);
+// Starting the clock or checking something off also starts the workout, unless it was already ended
+setInterval(function(){if(timerRunning&&trainable()&&!started()&&get().over!==id())mark();},1000);
+var before=0;
+panel.addEventListener('click',function(){before=done();},true);
+panel.addEventListener('click',function(){setTimeout(function(){if(!started()&&done()>before)mark();},0);});
 
 function begin(){
   if(Show.busy()||!trainable())return;
-  put({id:id(),at:Date.now()});label();
+  mark();
   var quiet=Show.setting('walkin')===0,away=window.Sync&&Sync.tvElsewhere();
   document.dispatchEvent(new CustomEvent('gym:start'));
   if(away){Sync.send({do:'begin',p:L.plan,d:state.day});gymToast('Started on the TV');return;}       // the show is on the big screen
@@ -35,7 +39,7 @@ function begin(){
 var finale=window.triggerEndWorkout;
 function end(){
   if(document.querySelector('.stage'))return;
-  put(null);finale();label();
+  put({over:id()});finale();label();
   var st=document.querySelector('.stage.finish'),day=Moved.total(J.dayStr(new Date()));
   if(st&&day>0){
     var all=Moved.total(),up=Moved.next(all),p=document.createElement('p');p.className='moved';

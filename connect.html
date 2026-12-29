@@ -21,9 +21,9 @@
 "use strict";
 var box=document.getElementById('conn'),$=function(id){return document.getElementById(id);},arrived=Sync.parse(location.hash)?location.hash:'';
 if(location.hash)history.replaceState(null,'',location.pathname);           // the code never stays in the address bar
-var RULES=JSON.stringify({rules:{owner:{'.write':"!data.exists() && newData.isString() && newData.val().length == 64"},rooms:{$room:{'.read':"root.child('owner').val() === $room",'.write':"root.child('owner').val() === $room",items:{'.indexOn':['t'],$item:{'.validate':"newData.hasChildren(['t','c']) && newData.child('c').isString() && newData.child('c').val().length < 60000"}}}}}},null,2);
+var RULES=JSON.stringify({rules:{owner:{'.write':"data.exists() ? !newData.exists() && newData.parent().child('bye').val() === data.val() : newData.isString() && newData.val().length == 64"},bye:{'.write':"root.child('owner').exists() && newData.val() === root.child('owner').val()"},rooms:{$room:{'.read':"root.child('owner').val() === $room",'.write':"root.child('owner').val() === $room",items:{'.indexOn':['t'],$item:{'.validate':"newData.hasChildren(['t','c']) && newData.child('c').isString() && newData.child('c').val().length < 60000"}}}}}},null,2);
 var BACK='<a class="plain-btn" href="garage.html">Back to the gym</a>';
-var WHY={address:"That doesn't look like a database address. It ends in firebaseio.com or firebasedatabase.app, or use just the project name.",taken:'This database already belongs to a gym. Scan the QR code on a device that is connected.',refused:"That code isn't accepted anymore. Scan the one on the TV again.",link:'That link is missing its code. Scan the QR code again.'};
+var WHY={address:"That doesn't look like a database address. It ends in firebaseio.com or firebasedatabase.app, or use just the project name.",taken:'This database already belongs to a gym. Scan the QR code on a device that is connected.',refused:"That code isn't accepted anymore. Scan the one on the TV again.",link:'That link is missing its code. Scan the QR code again.',full:"This device is out of storage, so it can't keep the gym's history. Free some space and try again."};
 function why(e){return WHY[e.message]||"Couldn't reach the database. Check the name, the rules from step 3 and the internet, then try again.";}
 function copy(text,btn){
   var done=function(){var t=btn.textContent;btn.textContent='Copied';setTimeout(function(){btn.textContent=t;},1800);};
@@ -51,7 +51,6 @@ function confirmJoin(){
     (n?'<p>Connect follows the week and check-offs on the TV. Choose the second button if this device has the right ones.</p>':'')+'<p class="sheet-err" role="alert" id="cErr"></p></section>';
   function go(mine){
     box.querySelectorAll('button').forEach(function(b){b.disabled=true;});
-    if(Sync.on())Sync.leave();
     Sync.join(arrived,mine).then(function(){arrived='';connected(true);},function(e){box.querySelectorAll('button').forEach(function(b){b.disabled=false;});$('cErr').textContent=why(e);});
   }
   $('jTheirs').onclick=function(){go(false);};if($('jMine'))$('jMine').onclick=function(){go(true);};
@@ -71,7 +70,17 @@ function connected(fresh){
   };document.body.appendChild(s);
   $('cCopy').onclick=function(){copy(Sync.link(),this);};
   $('cTv').onchange=function(){Show.setting('tv',this.checked?1:0);location.reload();};
-  $('cLeave').onclick=function(){if(confirm('Disconnect this device? Everything stays saved on it, but it stops sharing with the others.')){Sync.leave();setup();}};
+  $('cLeave').onclick=function(){
+    var b=this;b.disabled=true;
+    Sync.devices().then(function(l){return l.filter(function(d){return !d.me;}).length;},function(){return -1;}).then(function(others){
+      b.disabled=false;
+      var left=Sync.pending(),note=left?' '+left+(left===1?' change hasn\'t':' changes haven\'t')+' been sent yet and will only be on this device.':'';
+      if(others===0){
+        // Nobody else has the code. Leaving without giving the database up would lock everyone out of it
+        if(confirm('This is the only connected device, so the online copy is erased too. Everything stays saved here, and you can connect again whenever you like. Disconnect?'))Sync.erase().then(setup,function(){$('cErr').textContent="Couldn't reach the database, so this device is still connected.";});
+      }else if(confirm(others<0?'The database can\'t be reached right now. If no other device is connected, copy the link first, because the online copy can\'t be opened without it.'+note+' Disconnect anyway?':'Disconnect this device? Everything stays saved on it, but it stops sharing with the others.'+note)){Sync.leave();setup();}
+    });
+  };
   $('cErase').onclick=function(){if(confirm('Erase the online copy for every device?'))Sync.erase().then(setup,function(){$('cErr').textContent="Couldn't reach the database. Nothing was erased.";});};
   stat();
 }
