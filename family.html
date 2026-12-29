@@ -32,20 +32,22 @@
 "use strict";
 var F=Family,$=function(id){return document.getElementById(id);},editing=false,big=Crest.svg('fam-svg');
 $('famCrest').appendChild(big);
+var ICON={moon:'<path d="M20 4.6A12.4 12.4 0 1 0 27.6 20A10 10 0 1 1 20 4.6Z"/>',shield:'<path d="M16 3C12.4 5.6 8.4 7 4.6 7.2V15.6C4.6 22.4 9.8 26.6 16 30C22.2 26.6 27.4 22.4 27.4 15.6V7.2C23.6 7 19.6 5.6 16 3Z"/>',water:'<path class="st" d="M3 11C8 6.6 12 7.4 16 11S24.5 14.8 29 10.6M3 21C8 16.6 12 17.4 16 21S24.5 24.8 29 20.6"/>',joy:'<path d="M16 28C5 20.5 3 15.5 3 11.6C3 7.6 6 5 9.4 5C12.2 5 14.7 6.6 16 9C17.3 6.6 19.8 5 22.6 5C26 5 29 7.6 29 11.6C29 15.5 27 20.5 16 28Z"/>',ring:'<circle class="st" cx="16" cy="16" r="12"/>'};
+function icon(p){return '<svg viewBox="0 0 32 32" aria-hidden="true">'+ICON[p]+'</svg>';}
 function pretty(p){return F.read().n[p]||F.label[p];}
 function draw(){
   var d=F.today(),l=F.lit(d),team=F.team(),n=team.filter(function(p){return l[p];}).length,names=F.read().n,any=Object.keys(names).length;
-  F.paint(big,l);Crest.wax(big,l.moon?100:0);
+  F.paint(big,l);
   document.querySelector('.fam-tag').classList.toggle('lit',!!l.joy);
   document.querySelector('.fam').classList.toggle('whole',F.whole(d));
-  $('famTitle').textContent=F.whole(d)?'The crest is complete':n?n+' of '+team.length+' lit today':'Nobody has moved yet today';
+  $('famTitle').textContent=F.whole(d)?'Everyone moved today':n?n+' of '+team.length+' moved today':'No one has moved yet today';
   var c=F.count();
-  $('famSum').textContent='Moved today? Tap your part to light it.'+(c?' Full crests so far: '+c+'.':'');
+  $('famSum').textContent='Moved today? Pick your part to light it.'+(c?' Everyone has moved on '+c+(c===1?' day':' days')+' so far.':'');
   if(!editing){
     var focus=document.activeElement&&document.activeElement.dataset.p;
-    $('famRows').innerHTML=F.parts.map(function(p){
+    $('famRows').innerHTML=F.order().map(function(p){
       var self=p==='ring'&&F.trained(d);
-      return '<button type="button" class="fam-row p-'+p+'" data-p="'+p+'" aria-pressed="'+!!l[p]+'"'+(any&&team.indexOf(p)<0?' data-spare':'')+'><i aria-hidden="true"></i><b></b><span>'+(l[p]?(self?'Lit by today\'s workout':'Lit'):'Tap to light')+'</span></button>';}).join('');
+      return '<button type="button" class="fam-row p-'+p+'" data-p="'+p+'" aria-pressed="'+!!l[p]+'"'+(any&&team.indexOf(p)<0?' data-spare':'')+'>'+icon(p)+'<b></b><span>'+(l[p]?(self?'Lit by today\'s workout':'Lit'):'Not yet')+'</span></button>';}).join('');
     [].forEach.call($('famRows').children,function(b){b.querySelector('b').textContent=pretty(b.dataset.p)+(names[b.dataset.p]?', '+F.label[b.dataset.p].toLowerCase():'');});
     if(focus){var again=$('famRows').querySelector('[data-p='+focus+']');if(again)again.focus({preventScroll:true});}
     $('famEdit').textContent=any?'Change names':'Add names';
@@ -54,8 +56,8 @@ function draw(){
   for(var i=6;i>=0;i--){
     var x=new Date();x.setDate(x.getDate()-i);
     var s=Journal.dayStr(x),li=F.lit(s),svg=Crest.svg('mini'),box=document.createElement('div');
-    svg.setAttribute('viewBox','40 20 1180 1190');
-    F.paint(svg,li);Crest.wax(svg,li.moon?100:0);box.className=(F.whole(s)?'whole':'')+(li.joy?' joy':'');box.appendChild(svg);
+    svg.setAttribute('viewBox','55 35 1150 1168');
+    F.paint(svg,li);box.className=(F.whole(s)?'whole':'')+(li.joy?' joy':'');box.appendChild(svg);
     var lab=document.createElement('span');lab.textContent=i?x.toLocaleDateString('en-US',{weekday:'short'}):'Today';box.appendChild(lab);
     box.setAttribute('role','img');box.setAttribute('aria-label',(i?x.toLocaleDateString('en-US',{weekday:'long'}):'Today')+': '+Object.keys(li).length+' lit');w.appendChild(box);
   }
@@ -70,7 +72,7 @@ $('famRows').addEventListener('click',function(e){
 $('famEdit').addEventListener('click',function(){
   if(!editing){
     editing=true;this.textContent='Save names';
-    $('famRows').innerHTML=F.parts.map(function(p){return '<label class="fam-row edit p-'+p+'"><i aria-hidden="true"></i><span>'+F.label[p]+'</span><input data-n="'+p+'" maxlength="24" autocomplete="off" placeholder="Name"></label>';}).join('')+'<p class="fam-note">'+(window.Sync&&Sync.on()?'Only your connected devices can read the names.':'Names stay on this device.')+' Leave a part empty and it won\'t be needed for a full crest.</p>';
+    $('famRows').innerHTML=F.order().map(function(p){return '<label class="fam-row edit p-'+p+'">'+icon(p)+'<span>'+F.label[p]+'</span><input data-n="'+p+'" maxlength="24" autocomplete="off" placeholder="Name"></label>';}).join('')+'<p class="fam-note">'+(window.Sync&&Sync.on()?'Only your connected devices can read the names.':'Names stay on this device.')+' Leave a part empty and it won\'t be needed for a full crest.</p>';
     var n=F.read().n;[].forEach.call($('famRows').querySelectorAll('input'),function(x){x.value=n[x.dataset.n]||'';});
     $('famRows').querySelector('input').focus();
   }else{

@@ -74,6 +74,29 @@ document.addEventListener('DOMContentLoaded',function(){
   },true);
   document.querySelectorAll('[data-rest]').forEach(function(b){b.addEventListener('click',function(){if(window.Show)Show.setting('rest',+b.dataset.rest);});});
 
+  // ── Workout text grows until today's list fills the screen ──
+  var list=document.getElementById('workoutPanel');
+  function fits(){
+    return [list].concat([].slice.call(list.querySelectorAll('.sec,.cols,.ex-list,.metcon-box'))).every(function(e){return e.scrollHeight<=e.clientHeight+2&&e.scrollWidth<=e.clientWidth+2;})&&
+      [].every.call(list.querySelectorAll('.ex-row,.mc-item'),function(e){return e.scrollHeight<=e.clientHeight+3;});
+  }
+  var size='',big=1.5;
+  function grow(){
+    if(!list.clientHeight)return;
+    var k=[state.week,state.day,list.clientWidth,list.clientHeight].join();
+    if(k!==size){size=k;big=1.5;}                             // same day, same room: start from what fitted before
+    for(;big>1.001;big-=.05){list.style.setProperty('--tx',big.toFixed(2));if(fits())return;}
+    big=1;list.style.setProperty('--tx',1);
+  }
+  if(on&&plan()&&list){
+    var grown=0,soon=function(){cancelAnimationFrame(grown);grown=requestAnimationFrame(grow);};
+    new MutationObserver(soon).observe(list,{childList:true});
+    if(window.ResizeObserver)new ResizeObserver(soon).observe(list);
+    if(document.fonts)document.fonts.ready.then(function(){size='';grow();});
+    grow();
+    TV.grow=grow;
+  }
+
   // ── Say what the button does right now ──
   var panel=document.getElementById('timerPanel');
   if(on&&plan()&&panel){

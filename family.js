@@ -1,8 +1,11 @@
 /* ══ LEHOCKY GYM: the crest belongs to the family. Each person lights one part of it by moving that day ══
+   Shield, moon and water are equals: same size, same light, and they take turns going first.
    Names are typed on the device and stay there. They are never part of this code. */
 (function(){
 "use strict";
 var J=Journal,KEY='lehocky_family',PARTS=['moon','shield','water','joy','ring'],LABEL={moon:'Moon',shield:'Shield',water:'Water',joy:'Joy',ring:'Ring'};
+// Shield, moon and water take turns: each one leads every third day
+function order(){var n=Math.floor(J.toDate(today())/864e5+.5)%3,a=PARTS.slice(0,3);return a.slice(n).concat(a.slice(0,n),PARTS.slice(3));}
 function read(){
   var f=null;try{f=JSON.parse(localStorage.getItem(KEY));}catch(e){}
   if(!f||typeof f!=='object')f={};
@@ -28,10 +31,10 @@ function toggle(p){
 function count(){var f=read(),days={};Object.keys(f.d).forEach(function(d){days[d]=1;});return Object.keys(days).filter(whole).length;}
 function line(){
   var n=team().filter(function(p){return lit(today())[p];}).length;
-  return whole(today())?'the whole family moved today':Object.keys(read().n).length&&n?n+' of '+team().length+' lit the crest today':'';
+  return whole(today())?'everyone has moved today':Object.keys(read().n).length&&n?n+' of '+team().length+' have moved today':'';
 }
 function paint(svg,l){PARTS.forEach(function(p){svg.classList.toggle('off-'+p,!l[p]);});}
-window.Family={parts:PARTS,label:LABEL,read:read,change:change,lit:lit,team:team,whole:whole,toggle:toggle,count:count,line:line,today:today,paint:paint,trained:trained};
+window.Family={parts:PARTS,order:order,label:LABEL,read:read,change:change,lit:lit,team:team,whole:whole,toggle:toggle,count:count,line:line,today:today,paint:paint,trained:trained};
 
 // ── Everyone moved: the whole crest lights, once a day on each screen ──
 var timer;
@@ -42,9 +45,7 @@ function check(first){
   if(document.querySelector('.sheet-wrap')){clearTimeout(timer);timer=setTimeout(check,800);return;}
   Show.setting('fam',today());
   if(first===true)return;                                      // it was already complete when this page opened
-  var c=Crest.svg('whole');Crest.wax(c,100);
-  var n=count();
-  Show.takeover({node:c,big:'The crest is complete',small:'Everyone moved today',note:n>1?n+' full crests so far':'The first of many',say:window.Sync&&Sync.tvElsewhere()?null:['family'],sound:'impact',hold:10000});
+  Show.whole({parts:order(),big:'Everyone moved today',say:window.Sync&&Sync.tvElsewhere()?null:['family']});
 }
 function soon(){clearTimeout(timer);timer=setTimeout(check,700);}
 document.addEventListener('gym:family',soon);document.addEventListener('gym:journal',soon);

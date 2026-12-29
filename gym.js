@@ -3,18 +3,18 @@
 (function(){
 "use strict";
 var $=function(id){return document.getElementById(id);};
-var crestSVG=Crest.svg,wax=Crest.wax;
+var crestSVG=Crest.svg;
 var calm=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-// ── Crest in the header: the moon fills as today's work gets done ──
+// ── Crest in the header: the ring closes as today's work gets done. Shield, moon and water stay whole ──
 var btn=$('crestBtn'),small=Crest.header(btn);
 function todayPct(){var p=document.querySelector('#workoutPanel .prog-pct');return p?parseInt(p.textContent,10)||0:0;}
-function syncMoon(){
-  var p=todayPct();wax(small,p);
+function syncRing(){
+  var p=todayPct(),any=!!document.querySelector('#workoutPanel .prog-pct');Crest.ring(small,any?p:100);
   btn.setAttribute('aria-label','Lehocky Gym. '+(document.querySelector('#workoutPanel .prog-pct')?'Today is '+p+'% done. ':'')+'Play the logo animation');
 }
-new MutationObserver(syncMoon).observe($('workoutPanel'),{childList:true,subtree:true});
-syncMoon();
+new MutationObserver(syncRing).observe($('workoutPanel'),{childList:true,subtree:true});
+syncRing();
 
 // ── Opening ──
 function playOpening(){
@@ -22,17 +22,17 @@ function playOpening(){
   var st=document.createElement('div'),box=document.createElement('div'),tag=document.createElement('div'),timer,gone=false;
   st.className='stage play';box.className='stage-crest';tag.className='stage-tag';
   tag.innerHTML='<span>Built.</span> <span>Through.</span> <span>Joy.</span>';
-  box.appendChild(crestSVG());st.appendChild(box);st.appendChild(tag);document.body.appendChild(st);Crest.moonlight(st,box);
+  box.appendChild(crestSVG(calm?'':'build'));st.appendChild(box);st.appendChild(tag);document.body.appendChild(st);Crest.shimmer(st,box);
   function leave(){
     if(gone)return;gone=true;clearTimeout(timer);document.removeEventListener('keydown',key,true);
     var a=box.getBoundingClientRect(),b=btn.getBoundingClientRect();
-    st.classList.remove('play');st.classList.add('leaving');btn.style.visibility='hidden';
+    st.classList.remove('play');box.firstChild.classList.remove('build');st.classList.add('leaving');btn.style.visibility='hidden';
     box.style.transform='translate('+(b.left+b.width/2-a.left-a.width/2)+'px,'+(b.top+b.height/2-a.top-a.height/2)+'px) scale('+b.width/a.width+')';
     setTimeout(function(){btn.style.visibility='';st.remove();},calm?0:700);
   }
   function key(e){e.preventDefault();e.stopPropagation();leave();}
   st.addEventListener('click',leave);document.addEventListener('keydown',key,true);
-  timer=setTimeout(leave,calm?1200:6200);
+  timer=setTimeout(leave,calm?1200:5400);
 }
 btn.addEventListener('click',playOpening);
 // Once a day on each device, across all three plans
@@ -41,7 +41,7 @@ try{
   if(localStorage.getItem('lehocky_opening')!==day){localStorage.setItem('lehocky_opening',day);playOpening();}
 }catch(e){}
 
-// ── Finish: the moon fills to exactly what got done ──
+// ── Finish: the ring closes to exactly what got done ──
 var lastQuote=-1,finishRAF=0;
 window.triggerEndWorkout=function(){
   if(document.querySelector('.stage'))return;
@@ -50,13 +50,12 @@ window.triggerEndWorkout=function(){
   lastQuote=q;
   var st=document.createElement('div');
   st.className='stage finish';st.setAttribute('role','dialog');st.setAttribute('aria-modal','true');st.setAttribute('aria-label','Workout finished');
-  st.innerHTML='<canvas></canvas><div class="stage-crest"></div><h2>Lehocky strong</h2><p></p>'+
-    (rows&&/\d/.test(rows.textContent)?'<p class="tally"></p>':'')+'<button type="button">Close</button>';
-  st.querySelector('p').textContent=CELEB_QUOTES[q];
+  st.innerHTML='<canvas></canvas><div class="stage-crest"></div><h2>Lehocky strong</h2>'+(rows&&/\d/.test(rows.textContent)?'<p class="tally"></p>':'')+'<p class="quote"></p><button type="button">Close</button>';
+  st.querySelector('.quote').textContent=CELEB_QUOTES[q];
   if(st.querySelector('.tally'))st.querySelector('.tally').textContent=rows.textContent;
   var c=crestSVG();st.querySelector('.stage-crest').appendChild(c);document.body.appendChild(st);
-  if(pct>=100)Crest.moonlight(st,st.querySelector('.stage-crest'));       // a full moon lights the water
-  setTimeout(function(){wax(c,pct);},250);
+  Crest.ring(c,0);if(pct>=100)st.querySelector('.stage-crest').classList.add('full');
+  setTimeout(function(){Crest.ring(c,pct);},350);
   if(!calm)spray(st.querySelector('canvas'));
   var back=document.activeElement;
   function close(){cancelAnimationFrame(finishRAF);document.removeEventListener('keydown',key,true);st.remove();if(back&&back.focus)back.focus();}
@@ -64,9 +63,9 @@ window.triggerEndWorkout=function(){
   st.addEventListener('click',close);document.addEventListener('keydown',key,true);
   st.querySelector('button').focus({preventScroll:true});
 };
-// Moonlit spray thrown up from the waterline
+// Spray thrown up from the waterline, in the crest's three colours
 function spray(cv){
-  var W=cv.width=innerWidth,H=cv.height=innerHeight,x=cv.getContext('2d'),t0=performance.now(),last=t0,ps=[],cols=['#f5f0e1','#8fd3b0','#57a381','#8fd3dc','#ffb54a'],fired=false;
+  var W=cv.width=innerWidth,H=cv.height=innerHeight,x=cv.getContext('2d'),t0=performance.now(),last=t0,ps=[],cols=['#f5f0e1','#8fd3b0','#6cc0c4'],fired=false;
   function add(n,pow){for(var i=0;i<n;i++){var a=-Math.PI/2+(Math.random()-.5)*1.9,v=pow*(.35+Math.random()*.65)*H;
     ps.push({x:W/2+(Math.random()-.5)*W*.18,y:H*.5,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:(1.5+Math.random()*4)*H/1080,l:1.4+Math.random()*1.6,a:0,c:cols[Math.floor(Math.random()*cols.length)]});}}
   (function step(now){

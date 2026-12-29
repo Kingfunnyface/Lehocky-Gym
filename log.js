@@ -174,7 +174,7 @@ function openSets(btn){
     else{
       if(!check(i))return;
       var pr=record(i);rows[i].ok=true;
-      if(save())tell('gym:set',{name:name,text:J.fmtSet([clean(rows[i].w,'w'),clean(rows[i].r,'r')],goal.unit),best:pr});
+      if(save())tell('gym:set',{name:name,text:J.fmtSet([clean(rows[i].w,'w'),clean(rows[i].r,'r')],goal.unit),best:pr,was:pr==='heaviest'?J.fmtSet(best.heavy.s,best.heavy.u):''});
     }
     draw();
     var next=rows.findIndex(function(x){return !x.ok;});
@@ -201,7 +201,7 @@ function tell(what,detail){document.dispatchEvent(new CustomEvent(what,{detail:d
 document.addEventListener('gym:set',function(e){
   var d=e.detail,away=window.Sync&&Sync.tvElsewhere();
   if(!d.best)return;
-  Show.banner({best:true,small:d.best==='heaviest'?'Heaviest yet':'New best',big:d.name+' '+d.text,sound:away?'':'record',say:away?null:[d.best==='heaviest'?'heaviest':'pr']});
+  Show.banner({best:true,small:'New best'+(d.was?', up from '+d.was:''),big:d.name+' '+d.text,sound:away?'':'record',say:away?null:['pr']});
 });
 
 // ── Times, rounds and distance ──
@@ -244,7 +244,7 @@ function openResult(btn){
     closeSheet();label();
     var faster=secs&&prev&&num(prev.secs)&&secs<Math.min.apply(null,before.map(function(b){return b.secs||1e9;}))&&(!r||r>=(prev.rounds||0))&&!cardio&&!/AMRAP/.test(sig+document.getElementById('timerFormatBadge').textContent);
     var more=r&&prev&&num(prev.rounds)&&r>Math.max.apply(null,before.map(function(b){return b.rounds||0;}))&&/AMRAP/.test(sig+document.getElementById('timerFormatBadge').textContent);
-    if(faster||more)Show.banner({best:true,small:faster?'Fastest yet':'Most rounds yet',big:faster?clock(secs):r+' rounds',sound:'record',say:['pr']});
+    if(faster||more)Show.banner({best:true,small:faster?'New best time':'New best',big:faster?clock(secs):r+' rounds',sound:'record',say:['pr']});
     else gymToast('Saved to History');
     tell('gym:result',{title:title,text:fmtResult(J.get(k)),best:!!(faster||more)});
   }

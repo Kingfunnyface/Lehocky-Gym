@@ -307,7 +307,7 @@ function hear(kind,x,t){
 function text(v,n){return typeof v==='string'?v.slice(0,n):'';}
 function flash(x){
   var night=document.querySelector('.stage.idle');if(night)Show.stop();
-  Show.banner({best:!!x.best,small:x.best==='heaviest'?'Heaviest yet: '+text(x.name,60):x.best?'New best: '+text(x.name,60):text(x.name,60),big:text(x.text,40),sound:x.best?'record':'',say:x.best?[x.best==='heaviest'?'heaviest':'pr']:null});
+  Show.banner({best:!!x.best,small:x.best?'New best'+(x.was?', up from '+text(x.was,40):''):text(x.name,60),big:(x.best?text(x.name,60)+' ':'')+text(x.text,40),sound:x.best?'record':'',say:x.best?['pr']:null});
 }
 var FILES={lifting:'index.html',hyrox:'hyrox.html',garage:'garage.html'};
 function obey(x,again){
@@ -333,7 +333,7 @@ function obey(x,again){
 }
 
 // ── Logging on the phone lights up the TV ──
-document.addEventListener('gym:set',function(e){if(!isTV()&&tvThere())put('flash',{name:e.detail.name,text:e.detail.text,best:e.detail.best||''}).catch(function(){});});
+document.addEventListener('gym:set',function(e){if(!isTV()&&tvThere())put('flash',{name:e.detail.name,text:e.detail.text,best:e.detail.best||'',was:e.detail.was||''}).catch(function(){});});
 document.addEventListener('gym:result',function(e){if(!isTV()&&tvThere())put('flash',{name:e.detail.title,text:e.detail.text,best:e.detail.best?'pr':''}).catch(function(){});});
 
 // ── The remote, on the phone ──

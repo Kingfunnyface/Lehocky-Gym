@@ -1,4 +1,4 @@
-/* ══ LEHOCKY GYM: the ghost. The water in the timer becomes your last result ══
+/* ══ LEHOCKY GYM: racing your last time. The water in the timer becomes your last result ══
    It rises at the pace you kept last time and reaches the top when you finished.
    With rounds, your own line climbs beside it. Loaded after gym.js and log.js. */
 (function(){
@@ -8,7 +8,7 @@ var panel=$('timerPanel'),mine=[],pace=null,ghost=null,key='',over=false;
 var lineBtn=document.createElement('button');lineBtn.type='button';lineBtn.className='ghost-line';lineBtn.hidden=true;
 $('timerSub').insertAdjacentElement('afterend',lineBtn);
 var you=document.createElement('div');you.className='you-line';you.hidden=true;you.innerHTML='<span>You</span>';panel.appendChild(you);
-var tag=document.createElement('div');tag.className='ghost-tag';tag.textContent='Ghost';panel.appendChild(tag);
+var tag=document.createElement('div');tag.className='ghost-tag';tag.textContent='Last time';panel.appendChild(tag);
 
 function goals(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
 function num(v){return typeof v==='number'&&isFinite(v);}
@@ -57,26 +57,28 @@ window.Ghost={level:function(){
 }};
 
 // ── What the line under the clock says ──
+function name(g){return g.src==='pace'?'your first round':g.src==='goal'?'your target':'last time';}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
 function nice(d){return J.toDate(d).toLocaleDateString('en-US',{month:'short',day:'numeric'});}
 function text(){
   var t=elapsed(),g=current();
   if(cardio()){
     g=ghost;if(!g||g.src!=='miles')return '';
-    return timerRunning||t>0?'Ghost: '+(g.mph*t).toFixed(2)+' mi by now':'Ghost: '+g.miles+' mi in '+clock(g.secs)+', '+nice(g.d);
+    return timerRunning||t>0?'Last time: '+(g.mph*t).toFixed(2)+' mi by now':'Last time: '+g.miles+' mi in '+clock(g.secs)+', '+nice(g.d);
   }
   if(!racing())return '';
   if(!g)return t>0?'':'Race a time';
-  var n=mine.length,R=rounds(g),who=g.src==='pace'?'your first round':'the ghost';
-  if(t<=0&&!timerRunning)return (g.src==='goal'?'Time to beat: ':'Ghost: ')+(timerFormat==='amrap'?g.rounds+' rounds':clock(g.secs))+(g.d?', '+nice(g.d):'');
+  var n=mine.length,R=rounds(g),who=name(g);
+  if(t<=0&&!timerRunning)return (g.src==='goal'?'Target: ':'Last time: ')+(timerFormat==='amrap'?g.rounds+' rounds':clock(g.secs))+(g.d?', '+nice(g.d):'');
   if(R&&n){
     var due=split(g,n+1),gap=split(g,n)-mine[n-1];
     if(n<R&&t>due+1)return clock(t-due)+' behind '+who;
-    if(Math.abs(gap)<1)return 'Dead even with '+who;
+    if(Math.abs(gap)<1)return 'Level with '+who;
     return clock(Math.abs(gap))+(gap>0?' ahead of ':' behind ')+who;
   }
   if(R&&t>split(g,1)+1)return clock(t-split(g,1))+' behind '+who;
-  if(timerFormat==='amrap')return 'Ghost finishes round 1 in '+clock(split(g,1)-t);
-  return t<g.secs?'Ghost finishes in '+clock(g.secs-t):'Ghost finished '+clock(t-g.secs)+' ago';
+  if(timerFormat==='amrap')return cap(who)+': round 1 done in '+clock(split(g,1)-t);
+  return t<g.secs?cap(who)+': done in '+clock(g.secs-t):clock(t-g.secs)+' behind '+who;
 }
 function draw(){
   var k=[L.slot(),timerFormat,timerRftTarget,cardio(),racing(),L.key()].join('|');
@@ -84,7 +86,7 @@ function draw(){
   var s=text(),g=current(),R=g&&g.src!=='miles'&&racing()?rounds(g):0,on=!!R&&(timerRunning||elapsed()>0);
   if(lineBtn.textContent!==s)lineBtn.textContent=s;
   lineBtn.hidden=!s;
-  lineBtn.classList.toggle('behind',/ behind |ago$/.test(s));lineBtn.classList.toggle('ahead',/ ahead /.test(s));
+  lineBtn.classList.toggle('behind',/ behind /.test(s));lineBtn.classList.toggle('ahead',/ ahead /.test(s));
   you.hidden=!on;
   if(on)you.style.setProperty('--at',(.1+.9*Math.min(1,mine.length/R)).toFixed(4));
   panel.classList.toggle('haunted',window.Ghost.level()!==null);
@@ -130,10 +132,10 @@ function finish(){
   if(saved&&(!ghost||over))gymToast('Saved '+(res.secs?clock(res.secs):res.rounds+(res.rounds===1?' round':' rounds'))+'. Tap the result to change it.');
   if(!ghost||over||!res)return;
   over=timerFormat!=='fortime';
-  var d=timerFormat==='amrap'?mine.length-ghost.rounds:ghost.secs-t,by=timerFormat==='amrap'?Math.abs(Math.round(d*10)/10)+(Math.abs(d)===1?' round':' rounds'):clock(Math.abs(d)),who=ghost.src==='goal'?'your target':'the ghost',away=window.Sync&&Sync.tvElsewhere();
-  if(d>0)Show.banner({best:true,small:'You beat '+who,big:'by '+by,sound:away?'':'record',say:away?null:ghost.src==='goal'?['pr']:['ghost-win']});
-  else if(d<0)Show.banner({small:ghost.src==='goal'?'Not this time':'The ghost takes this one',big:by+(timerFormat==='amrap'?' short':' behind'),hold:6500,say:away||ghost.src==='goal'?null:['ghost-loss']});
-  else Show.banner({small:'Dead even with '+who,big:timerFormat==='amrap'?ghost.rounds+' rounds':clock(t)});
+  var d=timerFormat==='amrap'?mine.length-ghost.rounds:ghost.secs-t,by=timerFormat==='amrap'?Math.abs(Math.round(d*10)/10)+(Math.abs(d)===1?' round':' rounds'):clock(Math.abs(d)),who=name(ghost),away=window.Sync&&Sync.tvElsewhere();
+  if(d>0)Show.banner({best:true,small:res.secs?clock(res.secs):res.rounds+' rounds',big:by+(timerFormat==='amrap'?' more than ':' faster than ')+who,sound:away?'':'record',say:away||ghost.src==='goal'?null:[timerFormat==='amrap'?'more':'faster']});
+  else if(d<0)Show.banner({small:res.secs?clock(res.secs):res.rounds+(res.rounds===1?' round':' rounds'),big:by+(timerFormat==='amrap'?' fewer than ':' slower than ')+who,hold:6500});
+  else Show.banner({small:'Same as '+who,big:timerFormat==='amrap'?ghost.rounds+' rounds':clock(t)});
 }
 
 // ── Choose what to race ──
@@ -142,9 +144,9 @@ lineBtn.addEventListener('click',function(){
   var sig=L.signature(),all=goals(),g=all[sig]||{},amrap=timerFormat==='amrap',m=g.secs?Math.floor(g.secs/60):'',s=g.secs?g.secs%60:'';
   delete all[sig];var saved=goals();
   var list=J.all('result').filter(function(x){return x.key!==L.key()&&x.sig===sig&&num(amrap?x.rounds:x.secs);}),p=list[list.length-1];
-  var box=L.openSheet('Choose a ghost','<div class="sheet-top"><div><h2>Race the ghost</h2><p class="sheet-goal">'+(p?'Last time you did '+(amrap?p.rounds+' rounds':clock(p.secs))+' on '+nice(p.d)+'. The water rises at that pace.':'You haven’t saved a result for this one yet. Pick a target and the water rises at that pace.')+'</p></div><button type="button" class="sheet-x">Close</button></div>'+
+  var box=L.openSheet('Choose a time to race','<div class="sheet-top"><div><h2>Race a time</h2><p class="sheet-goal">'+(p?'Last time you did '+(amrap?p.rounds+' rounds':clock(p.secs))+' on '+nice(p.d)+'. The water rises at that pace.':'You haven’t saved a result for this one yet. Pick a target and the water rises at that pace.')+'</p></div><button type="button" class="sheet-x">Close</button></div>'+
     '<div class="res-grid">'+(amrap?'<label>Rounds to beat<input id="ghR" inputmode="numeric" autocomplete="off" value="'+(g.rounds||'')+'"></label>':'<label>Minutes<input id="ghM" inputmode="numeric" autocomplete="off" value="'+m+'"></label><label>Seconds<input id="ghS" inputmode="numeric" autocomplete="off" value="'+s+'"></label>')+'</div>'+
-    '<p class="sheet-err" role="alert"></p><div class="sheet-foot"><button type="button" class="off">No ghost</button>'+(p?'<button type="button" class="past">Race last time</button>':'')+'<button type="button" class="go">Race this</button></div>');
+    '<p class="sheet-err" role="alert"></p><div class="sheet-foot"><button type="button" class="off">Don’t race</button>'+(p?'<button type="button" class="past">Race last time</button>':'')+'<button type="button" class="go">Race this</button></div>');
   function save(v){if(v)saved[sig]=v;else delete saved[sig];try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}L.closeSheet();key='';draw();}
   box.querySelector('.off').addEventListener('click',function(){save({off:1});});
   if(p)box.querySelector('.past').addEventListener('click',function(){save(null);});

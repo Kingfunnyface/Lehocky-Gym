@@ -44,21 +44,23 @@ function end(){
   if(st&&day>0){
     var all=Moved.total(),up=Moved.next(all),p=document.createElement('p');p.className='moved';
     p.innerHTML='<b>'+Moved.lb(day)+'</b> moved today.'+(up?' '+Moved.lb(up.lb-all)+' to go until '+J.esc(up.phrase)+'.':'');
-    st.insertBefore(p,st.querySelector('button'));
+    st.insertBefore(p,st.querySelector('.quote'));
   }
   if(window.Sync&&Sync.tvElsewhere())Sync.send({do:'end'});
   document.dispatchEvent(new CustomEvent('gym:end'));
 }
 window.triggerEndWorkout=end;
 
-// ── What the announcer says, from today's plan and your own log ──
-function pm(){var h=new Date().getHours();return h>=17||h<4;}
-function dayScene(){
-  var w=state.week,d=state.day,t=(panel.querySelector('.wtitle')||{}).textContent||'';
-  if(L.plan==='garage')return {Mon:['Squat day','d-squat'],Wed:['Deadlift day','d-hinge'],Fri:['Single leg and power','d-single']}[d]||(/^Interval/.test(t)?['Interval day','d-interval']:['Zone 2','d-zone2']);
-  if(L.plan==='lifting')return {Mon:['Upper body strength','d-upper'],Tue:['Lower body strength','d-lower'],Thu:['Upper conditioning','d-uppercond'],Fri:['Lower body burner','d-lowercond']}[d]||[t,''];
-  var k=(getDayData(w,d)||[''])[0].replace('HYROX ','');
-  return {Foundation:['Foundation day','d-foundation'],Aerobic:['Aerobic day','d-aerobic'],Power:['Power day','d-power'],Engine:['Engine day','d-engine'],Complete:['Full race work','d-complete'],'Long Run':['Long run','d-longrun'],'Race Day':['Race day','d-race'],'RACE DAY':['Race day','d-race']}[k]||[k||t,''];
+// ── The walk-in: today's title as the page shows it, then what you did last time ──
+function dayTitle(){
+  if(L.plan==='hyrox'){var k=(getDayData(state.week,state.day)||[''])[0];return k||(panel.querySelector('.wtitle')||{}).textContent||'';}
+  return ((panel.querySelector('.wtitle')||{}).textContent||'').replace(/:.*$/,'');
+}
+function titleClip(){
+  var t=dayTitle();
+  if(L.plan==='hyrox'){var h=t.replace(/^HYROX /,'').toLowerCase().replace(/[^a-z]/g,'');return /^(foundation|aerobic|power|engine|complete|longrun|raceday|taper|recovery)$/.test(h)?['t-h'+h]:[];}
+  if(L.plan==='garage')return {'Squat, push and pull':['t-gmon'],'Hinge, press and pull':['t-gwed'],'Single leg, push and power':['t-gfri'],'Zone 2':['t-zone2'],Intervals:['t-intervals']}[t]||[];
+  return {'Upper strength':['t-lmon'],'Lower strength':['t-ltue'],'Upper conditioning':['t-lthu'],'Lower metcon':['t-lfri']}[t]||[];
 }
 function when(d){return J.toDate(d).toLocaleDateString('en-US',{month:'short',day:'numeric'});}
 function lastScene(){
@@ -66,33 +68,19 @@ function lastScene(){
   for(var i=0;i<b.length&&!x;i++){x=J.last(b[i].dataset.name,J.key(L.plan,'sets',b[i].dataset.slot,b[i].dataset.name));name=b[i].dataset.name;}
   if(x){
     var s=J.topSet(x),u=J.unitOf(x),w='n'+s[0],r='f'+s[1];
-    return {big:J.fmtSet(s,u),small:name.replace(/\s+—.*$/,'')+' on '+when(x.d),
-      say:u==='reps'&&Show.has(w)&&(s[1]===null||Show.has(r))?['last',w].concat(s[1]===null?[]:[r]):['board'],spoken:Show.has(w)};
+    return {big:J.fmtSet(s,u),small:name.replace(/\s+—.*$/,'')+', last time on '+when(x.d),
+      say:u==='reps'&&Show.has(w)&&(s[1]===null||Show.has(r))?['last',w].concat(s[1]===null?[]:[r]):[]};
   }
   var sig=L.signature(),own=L.key(),res=J.all('result').filter(function(y){return y.key!==own&&(y.sig===sig||L.plan==='garage'&&y.title===(panel.querySelector('.wtitle')||{}).textContent)&&(y.secs||y.rounds||y.miles);}).pop();
   if(!res)return null;
   var m=res.secs?Math.floor(res.secs/60):0,c=res.secs?res.secs%60:0;
-  if(res.miles)return {big:res.miles+' miles',small:'Last time, '+when(res.d),say:['board'],ghost:1};
-  if(res.secs)return {big:L.clock(res.secs),small:'Last time, '+when(res.d),say:m>0&&m<=60?['last','n'+m,'minutes'].concat(c?['n'+c,'seconds']:[]):['board'],ghost:m>0&&m<=60};
-  return {big:res.rounds+' rounds',small:'Last time, '+when(res.d),say:['board'],ghost:1};
-}
-function closer(last){
-  var w=state.week,meta=(panel.querySelector('.wmeta')||{}).textContent||'',names=[].map.call(panel.querySelectorAll('.ex-name'),function(e){return e.textContent;}).join(' '),
-    detail=(panel.querySelector('.ex-row.next .ex-detail,.ex-row:nth-child(2) .ex-detail')||{}).textContent||'',k=pm()?'pm':'am',day=pm()?'Tonight':'Today',
-    type=L.plan==='hyrox'?(getDayData(w,state.day)||[''])[0]:'';
-  if(/Deload/.test(meta)||/Taper|Recovery/.test(type))return {big:'Walk out fresh',say:['easy']};
-  if(/PR Attempt/.test(names)||/Test week/.test(meta)||/race day/i.test(type))return {big:'This is it',say:['test']};
-  if(L.plan==='garage'&&panel.querySelector('.ex-list.cardio'))return {big:'Go to work',say:['cardio']};
-  if(!last)return {big:'Set the mark',say:['first']};
-  if(last.ghost)return {big:"Don't let it pass",say:['ghost']};
-  if(last.say[0]==='board')return {big:'Beat it',say:[]};
-  if(/more than|heavier/i.test([].map.call(panel.querySelectorAll('.ex-detail'),function(e){return e.textContent;}).slice(0,3).join(' ')))return {big:day+', heavier',say:['heavier-'+k]};
-  return {big:day+', beat it',say:['beat-'+k]};
+  if(res.miles)return {big:res.miles+' miles',small:'Last time, '+when(res.d),say:[]};
+  if(res.secs)return {big:L.clock(res.secs),small:'Last time, '+when(res.d),say:m>0&&m<=60?['last','n'+m,'minutes'].concat(c?['n'+c,'seconds']:[]):[]};
+  return {big:res.rounds+' rounds',small:'Last time, '+when(res.d),say:[]};
 }
 function scenes(){
-  var d=dayScene(),last=lastScene(),out=[{big:'Week '+state.week,say:state.week<=24?['w'+state.week]:[]},{big:d[0],say:d[1]?[d[1]]:[]}];
+  var last=lastScene(),out=[{small:'Week '+state.week,big:dayTitle(),say:(state.week<=24?['w'+state.week,'-']:[]).concat(titleClip())}];
   if(last)out.push(last);
-  out.push(closer(last));
   return out;
 }
 window.Start={begin:begin,end:end,scenes:scenes,label:label,running:started,ready:function(){return btn.classList.contains('start');},quiet:function(){return Date.now()-touched;}};
@@ -118,8 +106,8 @@ var phone=window.matchMedia('(max-width:820px),(max-height:520px) and (max-width
 window.Start.poke=function(){touched=Date.now();};
 ['pointerdown','keydown','pointermove'].forEach(function(n){document.addEventListener(n,window.Start.poke,{capture:true,passive:true});});
 function info(){
-  var t=(panel.querySelector('.wtitle')||{}).textContent,hot=(document.getElementById('tempVal')||{}).textContent||'',fam=window.Family&&Family.line(),wd=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
-  var plan=trainable()?(done()>=100?'Today is done':'Today: '+(L.plan==='hyrox'?dayScene()[0]:t)):'Rest day';
+  var hot=(document.getElementById('tempVal')||{}).textContent||'',fam=window.Family&&Family.line(),wd=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  var plan=trainable()?(done()>=100?'Today is done':'Today: '+dayTitle()):'Rest day';
   return {line:plan,sub:[wd,/\d/.test(hot)?hot:'',fam].filter(Boolean).join(', ')};
 }
 function nightly(){

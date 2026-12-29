@@ -1,4 +1,4 @@
-/* ══ LEHOCKY GYM: history. A moon for every day, progress on every lift, and backups ══ */
+/* ══ LEHOCKY GYM: history. A small crest for every day, progress on every lift, and backups ══ */
 (function(){
 "use strict";
 var J=Journal,esc=J.esc,$=function(id){return document.getElementById(id);};
@@ -16,16 +16,18 @@ function clock(s){var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60
 
 // ── Days ──
 var today=J.dayStr(new Date()),byDay={},picked=null,weeks=8;
-function pct(list){                                         // how full the moon is: the best workout that day
+function pct(list){                                         // how much got done: the best workout that day
   var p=null;
   list.forEach(function(x){if(x.k==='day')p=Math.max(p||0,x.total?x.done/x.total:Math.min(1,x.done/6));});
   return p;
 }
-function moon(p){
-  if(p===null)return '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15"/></svg>';
-  var f=Math.max(.12,Math.min(1,p)),r=16,rx=Math.abs(1-2*f)*r;
-  return '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="'+r+'"/>'+
-    (f>=.995?'<path d="M4 20a16 16 0 1 0 32 0a16 16 0 1 0-32 0"/>':'<path d="M20 4A16 16 0 0 0 20 36A'+rx.toFixed(1)+' 16 0 0 '+(f>.5?0:1)+' 20 4Z"/>')+'</svg>';
+// Shield, moon and water for each day: the water stands as high as the work that got done
+var SHIELD='M20 2.5C15 6 9.5 7.8 4 8V20C4 30.5 11 37 20 42C29 37 36 30.5 36 20V8C30.5 7.8 25 6 20 2.5Z',shapes=0;
+function badge(p){
+  var id='sh'+(++shapes),y=(p===null?0:42-Math.max(.14,Math.min(1,p))*25).toFixed(1);
+  return '<svg viewBox="0 0 40 44" aria-hidden="true"><path class="sh" d="'+SHIELD+'"/>'+(p===null?'':
+    '<clipPath id="'+id+'"><path d="'+SHIELD+'"/></clipPath><path class="wa" clip-path="url(#'+id+')" d="M2 '+y+'q4.5 -3 9 0t9 0t9 0t9 0V44H2Z"/>'+
+    '<path class="mo" d="M22.5 9.3A8.2 8.2 0 1 0 28 19.4A6.7 6.7 0 1 1 22.5 9.3Z"/><path class="sh rim" d="'+SHIELD+'"/>')+'</svg>';
 }
 function gather(){byDay={};J.all().forEach(function(x){(byDay[x.d]=byDay[x.d]||[]).push(x);});}
 function drawCal(){
@@ -40,7 +42,7 @@ function drawCal(){
     for(var k=0;k<7;k++){
       var d=new Date(m);d.setDate(d.getDate()+k);
       var s=J.dayStr(d),list=byDay[s]||[],p=pct(list),any=list.length||w[s];
-      h+='<button type="button" data-d="'+s+'" class="'+(s>today?'future':p===null&&any?'rec':'')+(s===today?' today':'')+'" aria-pressed="'+(s===picked)+'"'+(any?'':' disabled')+' aria-label="'+nice(s,{weekday:'long',month:'long',day:'numeric'})+(p!==null?', '+Math.round(p*100)+'% done':any?', logged':', nothing logged')+'">'+moon(p)+'</button>';
+      h+='<button type="button" data-d="'+s+'" class="'+(s>today?'future':p===null&&any?'rec':p!==null?'has':'')+(s===today?' today':'')+'" aria-pressed="'+(s===picked)+'"'+(any?'':' disabled')+' aria-label="'+nice(s,{weekday:'long',month:'long',day:'numeric'})+(p!==null?', '+Math.round(p*100)+'% done':any?', logged':', nothing logged')+'">'+badge(p)+'</button>';
     }
   }
   h+='</div>';
@@ -50,7 +52,7 @@ function drawCal(){
 }
 function drawDay(){
   var c=$('dayCol'),list=byDay[picked]||[],w=weighIns()[picked];
-  if(!picked){c.innerHTML='<h2>Nothing logged yet</h2><p class="hist-sum">Check off an exercise or log a set on any plan and the day shows up here. Each moon fills with how much of the workout you finished.</p>';return;}
+  if(!picked){c.innerHTML='<h2>Nothing logged yet</h2><p class="hist-sum">Check off an exercise or log a set on any plan and the day shows up here. The water in each shield rises with how much of the workout you finished.</p>';return;}
   var h='<h2>'+nice(picked,{weekday:'long',month:'long',day:'numeric'})+'</h2>';
   var groups={};list.forEach(function(x){var g=x.p+'|'+x.key.split('|')[1]+'|'+x.slot;(groups[g]=groups[g]||[]).push(x);});
   Object.keys(groups).forEach(function(g){
@@ -224,7 +226,7 @@ function refresh(){
   drawCal();drawDay();drawLifts();drawWall();drawBackup();
 }
 var later;document.addEventListener('gym:journal',function(){clearTimeout(later);later=setTimeout(function(){if(!pending)refresh();},400);});   // a set just came in from another device
-Crest.wax(Crest.header($('crestBtn')),0);
+Crest.header($('crestBtn'));
 refresh();
 // history.js runs before sync.js, so this waits for the page
 function kept(){$('keptWhere').textContent=window.Sync&&Sync.on()?'Everything here is on your connected devices. The online copy is locked, and only they can read it.':'Everything here stays on this device.';}

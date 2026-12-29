@@ -199,7 +199,7 @@ const WEEK_NOTES = [
   "W6 — Build: Add 5% intensity. MetCons get longer. Chase the clock.",
   "W7 — Build: Heaviest Build phase loads. MetCons full speed.",
   "W8 — Build: Back-off strength, max MetCon output.",
-  "W9 — Peak: Elite intensity. Every set heavy. MetCons are brutal.",
+  "W9 — Peak: Elite intensity. Every set heavy. MetCons are long and heavy.",
   "W10 — Peak: No coasting. Add weight if W9 felt manageable.",
   "W11 — Peak: Hardest week of the program. Max effort.",
   "W12 — Peak/Taper: Toggle deload if needed. Otherwise finish strong.",
@@ -207,7 +207,7 @@ const WEEK_NOTES = [
 const PHASE_DESCS = [
   "Establishing movement patterns, moderate loads, building consistency.",
   "New variations, heavier compound work, longer MetCons.",
-  "Max intensity, heaviest loads, brutal conditioning finishers."
+  "Max intensity, heaviest loads, hard conditioning finishers."
 ];
 const STRENGTH = {
   Mon:{
@@ -220,7 +220,7 @@ const STRENGTH = {
     build:[
       [["Barbell Push Press","From floor, strict","4×8"],["Weighted Pull-Up","Add 10-20 lbs","4×8"],["DB Flat Bench Press","Heavy, controlled","4×10"],["DB Renegade Row","Core locked, alt arms","3×8 each"],["EZ-Bar Skull Crusher","Slow eccentric","3×10"],["Zottman Curl","Pronate on the way down","3×12"]],
       [["Barbell Push Press","Add weight from W5","4×8"],["Weighted Pull-Up","Add weight from W5","4×8"],["Barbell Bench Press","Add 5 lbs from W1 version","4×10"],["Landmine Row Circuit","High+mid+low angle","3×8 each angle"],["Close-Grip Bench Press","Add weight from W3","3×10"],["Reverse Curl — EZ Bar","Supination focus","3×12"]],
-      [["DB Arnold Press","Full rotation overhead","4×10"],["Barbell Row","Heaviest row yet","5×8"],["DB Flat Bench — Drop Set","3 drops each set","3×12+drop"],["Chest-Supported DB Row","Squeeze and hold 1s","4×10"],["Tricep Pushdown — Band","Heavy band, strict","4×15"],["Hammer Curl — Heavy","Slow 3s eccentric","3×10"]],
+      [["DB Arnold Press","Full rotation overhead","4×10"],["Barbell Row","Heavier than last week","5×8"],["DB Flat Bench — Drop Set","3 drops each set","3×12+drop"],["Chest-Supported DB Row","Squeeze and hold 1s","4×10"],["Tricep Pushdown — Band","Heavy band, strict","4×15"],["Hammer Curl — Heavy","Slow 3s eccentric","3×10"]],
       [["Barbell Bench Press","Moderate, crisp reps","3×15"],["Pull-Up — Bodyweight","Max reps, 4 sets","4×max"],["Landmine Push Press","Light, explosive","3×12 each"],["DB Row","Moderate, full ROM","3×15 each"],["Band Tricep Superset","Pushdown + overhead","3×12+12"],["DB Curl Burnout","Curl to failure × 3","3×failure"]],
     ],
     peak:[
@@ -239,12 +239,12 @@ const STRENGTH = {
     ],
     build:[
       [["Front Squat","Clean grip or cross-arm","4×8"],["Sumo Deadlift","Wide stance, toes out","4×8"],["Landmine Reverse Lunge","Heavier than foundation","3×10 each"],["Farmer Carry + Turn","40 yds + 180° turn","4×sets"],["KB Swing — American","Full overhead","4×15"],["Nordic Curl","Slow eccentric","3×5"]],
-      [["Front Squat","Add weight from W5","4×8"],["Sumo Deadlift","Add weight from W5","4×8"],["Bulgarian Split Squat","Heaviest yet","4×8 each"],["Farmer Carry — Heavy","Heaviest handles","4×40 yds"],["KB Swing — Heavy","20 per set","4×20"],["Landmine Good Morning","Hinge, full stretch","3×12"]],
+      [["Front Squat","Add weight from W5","4×8"],["Sumo Deadlift","Add weight from W5","4×8"],["Bulgarian Split Squat","Heavier than last week","4×8 each"],["Farmer Carry — Heavy","Heaviest handles","4×40 yds"],["KB Swing — Heavy","20 per set","4×20"],["Landmine Good Morning","Hinge, full stretch","3×12"]],
       [["Front Squat — Heavy","5RM effort","5×5"],["Deadlift — Conventional","5RM effort","5×5"],["DB Walking Lunge","Heaviest DBs","4×12 each"],["Farmer Carry — Max","Max possible load","5×40 yds"],["KB Swing — Max Reps","Heavy KB, AMRAP per set","3×max"],["Nordic Curl","Add slow pause","3×5"]],
       [["Back Squat","Back-off 20%, smooth","3×12"],["RDL","Light, full stretch","3×15"],["Landmine Squat","Tempo 3-1-1-0","3×12"],["Farmer Carry","Moderate load","3×40 yds"],["KB Swing","Light, hip drive focus","3×20"],["Hip Mobility Circuit","90-90 + ER + CARs","10 min"]],
     ],
     peak:[
-      [["Back Squat — Heavy","Heaviest of program","5×5"],["Deadlift — Heavy","Heaviest of program","5×5"],["Front Squat","Moderate, perfect form","3×6"],["Farmer Carry — Brutal","50 yds max load","5×50 yds"],["KB Swing — Tabata","20s on/10s off × 8","8 rounds"],["Nordic Curl","Controlled","3×6"]],
+      [["Back Squat — Heavy","Heaviest of program","5×5"],["Deadlift — Heavy","Heaviest of program","5×5"],["Front Squat","Moderate, perfect form","3×6"],["Farmer Carry — Heavy","50 yds max load","5×50 yds"],["KB Swing — Tabata","20s on/10s off × 8","8 rounds"],["Nordic Curl","Controlled","3×6"]],
       [["Back Squat","Add 5 lbs from W9","5×5"],["Deadlift","Add 5 lbs from W9","5×5"],["Bulgarian SS — Heavy","Max per leg","4×6 each"],["Farmer Carry Sprint","Max, sprint 30 yds","6×30 yds"],["KB Swing + Step-Up","10 swings + 5 step-ups","4 rounds"],["Glute Ham Raise","Full ROM","3×8"]],
       [["Back Squat — PR Attempt","Best effort today","Work to max"],["Deadlift — PR Attempt","Best effort today","Work to max"],["Front Squat","Heavy back-off","3×6"],["Farmer Carry — Competition","60 yd max carry","3×60 yds"],["KB Swing — 30 Unbroken","Heavy","3×30"],["Nordic Curl","Resistance band","3×6"]],
       [["Back Squat","Back-off 15%","3×10"],["Deadlift","Back-off 15%","3×10"],["Landmine Squat","Light, full ROM","3×15"],["Farmer Carry","Light, long walk","3×60 yds"],["KB Swing","Smooth, light","3×20"],["Ankle + Hip Mobility","Full circuit","10 min"]],
@@ -280,11 +280,11 @@ const STRENGTH = {
     build:[
       [["Deadlift","Conventional, 5s","5×5"],["Front Rack Lunge — Barbell","From squat rack","3×8 each"],["KB RDL","Both hands, heavy","3×12"],["Landmine Good Morning","Full hip hinge stretch","3×12"],["Farmer Carry + Turn","40 yds + 180° turn","3×sets"]],
       [["Deadlift","Add 10 lbs from W5","5×5"],["Front Rack Lunge","Heavier than W5","3×8 each"],["KB Single-Leg RDL","Heavy KB each side","3×10 each"],["Landmine Good Morning","Heavier","3×10"],["Farmer Carry — Heavy","Max load","4×40 yds"]],
-      [["Deadlift — Heavy","5RM effort","5×5"],["Bulgarian Split Squat","Heaviest yet","4×8 each"],["KB Swing + RDL Combo","10 swings + 5 RDL","3 rounds"],["Nordic Curl","Slow eccentric","3×5"],["Farmer Carry — Max","Max possible weight","5×40 yds"]],
+      [["Deadlift — Heavy","5RM effort","5×5"],["Bulgarian Split Squat","Heavier than last week","4×8 each"],["KB Swing + RDL Combo","10 swings + 5 RDL","3 rounds"],["Nordic Curl","Slow eccentric","3×5"],["Farmer Carry — Max","Max possible weight","5×40 yds"]],
       [["RDL","Light, full stretch","3×15"],["DB Lunge","Walking, light weight","3×12 each"],["KB Swing","Hip drive, light","3×20"],["Farmer Carry","Moderate, long walk","3×60 yds"]],
     ],
     peak:[
-      [["Deadlift","Heaviest of program","5×5"],["Front Rack Lunge","Heavy, controlled","4×6 each"],["KB Swing — Tabata","20s on/10s off × 8","8 rounds"],["Nordic Curl","Max control","3×6"],["Farmer Carry — Brutal","Max 50 yds","5×50 yds"]],
+      [["Deadlift","Heaviest of program","5×5"],["Front Rack Lunge","Heavy, controlled","4×6 each"],["KB Swing — Tabata","20s on/10s off × 8","8 rounds"],["Nordic Curl","Max control","3×6"],["Farmer Carry — Heavy","Max 50 yds","5×50 yds"]],
       [["Deadlift","Add 5 lbs from W9","5×5"],["Landmine Lunge — Heavy","Heaviest lunge","4×6 each"],["KB Swing + RDL Superset","Heavy KB","4 rounds"],["Nordic Curl","Add resistance","3×6"],["Farmer Carry Sprint","Max, 30 yds fast","6×30 yds"]],
       [["Deadlift — PR Attempt","Best effort today","Work to max"],["Front Rack Lunge","Heavy singles each leg","Work up"],["KB Swing — AMRAP 5 min","Max reps, heavy","5 min"],["Nordic Curl","Max control","3×6"],["Farmer Carry — Competition","60 yds max","3×60 yds"]],
       [["Deadlift","Back-off 15%","3×10"],["RDL","Light, full ROM","3×15"],["Lunge","Bodyweight, active recovery","3×15 each"],["Farmer Carry","Light, long walk","3×60 yds"]],
@@ -303,7 +303,7 @@ const METCONS = {
     build:[
       {fmt:"emom",label:"EMOM 15 MIN",desc:"Min 1: Pull-Up  Min 2: Push-Up  Min 3: KB Swing",mins:15,items:[["Min 1 — Pull-Up","10 reps"],["Min 2 — Push-Up","15 reps"],["Min 3 — KB Swing","20 reps"]]},
       {fmt:"rft",label:"21-15-9 FOR TIME",desc:"Classic CrossFit descending ladder",rounds:3,items:[["KB Swing","21-15-9"],["Push-Up","21-15-9"],["Pull-Up","21-15-9"]]},
-      {fmt:"AMRAP",label:"AMRAP 18 MIN",desc:"Heaviest upper MetCon yet",mins:18,items:[["Weighted Pull-Up","8 reps"],["Landmine Push Press","10 each"],["KB Clean & Press","6 each"],["Jump Rope","60 skips"]]},
+      {fmt:"AMRAP",label:"AMRAP 18 MIN",desc:"Heavy upper MetCon",mins:18,items:[["Weighted Pull-Up","8 reps"],["Landmine Push Press","10 each"],["KB Clean & Press","6 each"],["Jump Rope","60 skips"]]},
       {fmt:"AMRAP",label:"AMRAP 12 MIN",desc:"Back-off week — smooth and fast",mins:12,items:[["Pull-Up","8 reps"],["Push-Up","12 reps"],["KB Swing","15 reps"],["Jump Rope","40 skips"]]},
     ],
     peak:[
@@ -329,7 +329,7 @@ const METCONS = {
     peak:[
       {fmt:"rft",label:"8 ROUNDS FOR TIME",desc:"Peak lower conditioning",rounds:8,items:[["Row Machine","300m"],["KB Swing (heavy)","20 reps"],["Jump Rope","80 skips"],["Farmer Carry","40 yds"]]},
       {fmt:"AMRAP",label:"AMRAP 18 MIN",desc:"Lower body peak AMRAP",mins:18,items:[["Row Machine","200m"],["KB Swing","20 heavy"],["Farmer Carry","40 yds max"],["Med Ball Slam","15 reps"]]},
-      {fmt:"fortime",label:"THE CLOSER — LOWER",desc:"Final brutal lower MetCon",items:[["Row Machine","500m"],["Farmer Carry (max)","60 yds"],["KB Swing (heavy)","30 reps"],["Jump Rope","100 skips"],["Med Ball Slam","20 reps"]]},
+      {fmt:"fortime",label:"THE CLOSER — LOWER",desc:"Last lower MetCon",items:[["Row Machine","500m"],["Farmer Carry (max)","60 yds"],["KB Swing (heavy)","30 reps"],["Jump Rope","100 skips"],["Med Ball Slam","20 reps"]]},
       {fmt:"rft",label:"3 ROUNDS RECOVERY",desc:"Aerobic flush — not anaerobic",rounds:3,items:[["Row Machine","500m easy"],["KB Swing","15 light"],["Jump Rope","60 easy"]]},
     ],
   },
@@ -343,7 +343,7 @@ const METCONS = {
     build:[
       {fmt:"emom",label:"EMOM 15 MIN",desc:"Min 1: Pull-Up  Min 2: Landmine Press  Min 3: KB Clean & Press",mins:15,items:[["Min 1 — Pull-Up","10 reps"],["Min 2 — Landmine Press","10 each"],["Min 3 — KB Clean & Press","8 each"]]},
       {fmt:"emom",label:"DEATH BY PUSH-UP",desc:"EMOM: +1 push-up per min until failure",mins:15,items:[["Push-Up","Min 1=1, Min 2=2..."],["KB Swing","10 reps each min"],["Jump Rope","20 skips each min"]]},
-      {fmt:"rft",label:"6 ROUNDS FOR TIME",desc:"Hardest upper circuit yet",rounds:6,items:[["Landmine Push Press","10 each"],["Pull-Up","10 reps"],["KB Clean & Press","8 each"],["Jump Rope","60 skips"]]},
+      {fmt:"rft",label:"6 ROUNDS FOR TIME",desc:"Hard upper circuit",rounds:6,items:[["Landmine Push Press","10 each"],["Pull-Up","10 reps"],["KB Clean & Press","8 each"],["Jump Rope","60 skips"]]},
       {fmt:"rft",label:"3 ROUNDS EASY",desc:"Upper flush — back-off",rounds:3,items:[["Push-Up","15 easy"],["Band Pull-Apart","20 reps"],["KB Halo","10 each way"],["Jump Rope","40 skips"]]},
     ],
     peak:[
@@ -726,7 +726,7 @@ function renderWorkout(){
       '<div class="sec"><div class="sec-lbl sl">Strength Work</div><div class="ex-list">'+strRows+'</div></div>'+
       '<div class="sec"><div class="sec-lbl ml">Conditioning Finisher</div>'+
         '<div class="metcon-box">'+
-          '<div class="mc-fmt">'+mc.label.replace(/[A-Z]{2,}/g,function(x){return x==='AMRAP'||x==='EMOM'?x:x.toLowerCase();})+'</div>'+
+          '<div class="mc-fmt">'+mc.label.replace(/[A-Z]{2,}/g,function(x){return x==='AMRAP'||x==='EMOM'?x:x.toLowerCase();}).replace(/^[a-z]/,function(c){return c.toUpperCase();})+'</div>'+
           '<div class="mc-desc">'+mc.desc+'</div>'+
           mcItems+
           '<button type="button" class="result-btn">Log time or rounds</button>'+
