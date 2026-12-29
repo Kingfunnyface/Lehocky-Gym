@@ -15,9 +15,23 @@ function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
 var ctx=null,cache={};
 function audio(){
   if(!ctx)try{ctx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){return null;}
-  if(ctx.state==='suspended')ctx.resume().catch(function(){});
+  if(ctx.state!=='running')ctx.resume().catch(function(){});           // iPhones also say 'interrupted', after a call or a locked screen
   return ctx;
 }
+// Yes once sound is really moving. After a long sleep a TV can say it is playing while its clock stands still: then start afresh
+function wake(ms){
+  var began=performance.now(),from=ctx?ctx.currentTime:0,again=false;
+  return new Promise(function(done){(function look(){
+    if(!audio())return done(false);
+    var gone=performance.now()-began;
+    if(ctx.state==='running'&&ctx.currentTime>from)return done(true);
+    if(gone>(ctx.state==='running'?ms*2:ms))return done(false);
+    if(ctx.state==='running'&&gone>1200&&!again){again=true;from=0;ctx.close().catch(function(){});ctx=bus=tall=null;}
+    setTimeout(look,60);
+  })();});
+}
+// The silent switch on an iPhone mutes a page unless it says it is playing music
+function music(on){try{if(navigator.audioSession)navigator.audioSession.type=on?'playback':'auto';}catch(e){}}
 // Voice, music and hits play at once. This evens them out so the loudest moment doesn't crackle on a TV
 var bus=null;
 function out(){
@@ -242,5 +256,5 @@ function idle(info){
 
 window.Show={takeover:takeover,whole:whole,banner:banner,idle:idle,effect:effect,setting:setting,live:live,
   busy:function(){return !!current;},stop:function(leave){if(current)current.skip(leave===true);},soundReady:function(){return !!ctx&&ctx.state==='running';},
-  kit:{calm:calm,audio:audio,loud:loud,live:live,clip:clip,forget:function(n){delete cache[n];},queue:queue,stage:stage,tideOut:tideOut,wait:wait,esc:esc}};
+  kit:{calm:calm,audio:audio,wake:wake,music:music,loud:loud,live:live,clip:clip,forget:function(n){delete cache[n];},queue:queue,stage:stage,tideOut:tideOut,wait:wait,esc:esc}};
 })();

@@ -441,6 +441,7 @@ a.drawer-btn{display:flex;align-items:center;justify-content:center;text-decorat
 .tn-say.in b,.tn-say.in span{animation:spoken .22s ease-out both}
 @keyframes spoken{from{opacity:0;transform:scale(.965)}}
 .tn-by{position:absolute;left:0;right:0;bottom:4.6%;font-weight:600;font-size:min(3.3vh,4vw);color:#a9bdb9;padding:0 1rem}
+.tn-by.ask{font-weight:800;font-size:min(4.6vh,5vw);color:var(--moon)}
 .tn-num{position:absolute;left:0;right:0;top:46%;height:0;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
 .tn-num b{font-weight:900;font-stretch:125%;font-size:min(74vh,52vw);line-height:.8;letter-spacing:-.06em;color:var(--moon);text-shadow:0 0 .12em rgba(5,13,16,.7);animation:rush 1s linear both}
 @keyframes rush{0%{opacity:0;transform:scale(.25)}14%{opacity:1;transform:scale(.94)}72%{opacity:1;transform:scale(1.04)}100%{opacity:0;transform:scale(1.7)}}
