@@ -119,13 +119,15 @@ function Scene(clock){
 }
 
 // ── One pass through it ──
-var LEAD=4.6,COUNT=10;
+var LEAD=4.6,COUNT=10,after=null;              // after: the last tunnel's song, still playing into the workout
 function run(){
   if(Show.busy()||document.querySelector('.stage'))return Promise.resolve();
   if(!data)return load().then(run,function(){                                  // no internet and never played before: start without it
     if(Start.trainable()){Start.arm();Start.enter();Start.play();}else gymToast('The speeches need the internet the first time');
   });
-  var t=pick(),left=false,hurry=false,tail=0;
+  var t=pick(),left=false,hurry=false,tail=0,quiet=function(){},owed=!!after&&after.owed;
+  if(after){clearTimeout(after.timer);after.quiet(.4);after=null;}
+  Start.hold(owed);                                                                // one kind of music at a time
   try{localStorage.setItem(KEY,JSON.stringify({id:where(),n:heard()+1}));}catch(e){}
   if(!t.rest)Start.arm();
   K.music(true);K.audio();                                                        // both only allowed while the press still counts
@@ -167,6 +169,7 @@ function run(){
       if(!on)return;var c=ctx.currentTime;
       [[vol,src]].concat(said).forEach(function(p){if(p[0]){p[0].gain.cancelScheduledValues(c);p[0].gain.setValueAtTime(p[0].gain.value,c);p[0].gain.linearRampToValueAtTime(0,c+sec);try{p[1].stop(c+sec+.05);}catch(e){}}});
     }
+    quiet=hushAll;
     function sound(buf,at,v){var s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf;g.gain.value=v;s.connect(g);g.connect(K.loud());s.start(at);said.push([g,s]);return g;}
 
     function lines(at){
@@ -284,7 +287,8 @@ function run(){
     }).then(function(){used.forEach(K.forget);});
   }).then(function(){
     label();
-    setTimeout(function(){K.music(false);if(!t.rest&&!left)Start.play();},tail*1000);
+    var on=!t.rest&&!left;
+    after={owed:on&&Show.setting('music')!==0,quiet:quiet,timer:setTimeout(function(){after=null;K.music(false);if(on)Start.play();else Start.free();},tail*1000)};
   });
 }
 
