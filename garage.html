@@ -538,7 +538,58 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 .rule{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:.5rem .65rem}
 .rule-t{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.9rem;color:#fff;letter-spacing:.5px}
 .rule-d{font-size:.74rem;color:#bbb;line-height:1.4;margin-top:2px}
+.goal-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.goal-grid label,.bw-form label{display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:#bbb}
+.goal-grid input,.bw-form input{background:var(--surface);border:1px solid #444;color:#fff;border-radius:6px;padding:8px;min-height:44px;font-family:'Barlow Condensed',sans-serif;font-size:1.05rem;font-weight:600;color-scheme:dark;width:100%;min-width:0}
+.goal-msg,.bw-err{font-size:.82rem;color:#ddd;margin-top:.35rem}
+.bw-err{color:var(--hot)}
+.bw-card{margin-top:auto;padding-top:.7rem;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:.5rem;text-align:left}
+.rest-screen .bw-card{margin-top:1.4rem;width:min(460px,100%);background:var(--card);border:1px solid var(--border);border-radius:8px;padding:1rem}
+.bw-tiles{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}
+.weight-box .bw-tiles{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:.8rem}
+.bw-tile{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:.4rem .55rem}
+.bw-tile b{white-space:nowrap}
+.metcon-box .mc-item{gap:.6rem}.metcon-box .mc-reps{white-space:nowrap}
+.bw-tile span{display:block;font-size:.72rem;color:#aaa}
+.bw-tile b{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:1.35rem;letter-spacing:1px;color:#fff;line-height:1.1}
+.bw-msg{font-size:.82rem;color:#ccc;line-height:1.4}
+.weight-box .bw-msg{margin:.7rem 0;font-size:.95rem}
+.bw-open,.swap-btn{min-height:44px;border-radius:6px;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:1rem;letter-spacing:1px;padding:.4rem 1rem}
+.bw-open{background:var(--accent);border:none;color:#000}
+.swap-btn{background:transparent;border:1px solid #555;color:#ddd}
+.weight-modal{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;display:none;align-items:center;justify-content:center;padding:12px}
+.weight-modal.open{display:flex}
+.weight-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem;width:min(820px,100%);max-height:100%;overflow-y:auto}
+.bw-form{display:grid;grid-template-columns:1fr 1fr auto;gap:.6rem;align-items:end;margin-top:.8rem}
+.bw-range{display:flex;gap:6px}
+.bw-range button{min-height:44px;padding:0 1rem;background:transparent;border:1px solid var(--border);border-radius:6px;color:#bbb;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.95rem}
+.bw-range button[aria-pressed=true]{border-color:var(--accent);color:#fff}
+.bw-legend{display:flex;flex-wrap:wrap;gap:1rem;margin:.7rem 0 .2rem;font-size:.82rem;color:#bbb}
+.bw-legend span{display:flex;align-items:center;gap:6px}
+.bw-legend i{width:18px;height:0;border-top:3px solid var(--accent)}
+.bw-legend .k-goal{border-top:2px dashed #999}
+.bw-legend .k-raw{width:7px;height:7px;border:none;border-radius:50%;background:#777}
+.bw-svg{width:100%;display:block;touch-action:pan-y}
+.bw-svg text{fill:#aaa;font-size:13px;font-family:'Barlow',sans-serif}
+.bw-svg .g{stroke:#2a2a2a}.bw-svg .cross{stroke:#777}
+.bw-svg .goal{fill:none;stroke:#999;stroke-width:2;stroke-dasharray:6 5}
+.bw-svg .avg{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round}
+.bw-svg .raw{fill:#777}.bw-svg .end{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+.bw-tip{font-size:.85rem;color:#ddd;min-height:1.4em}
+.bw-log{margin-top:.7rem;font-size:.9rem;color:#ccc}
+.bw-log summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.bw-log table{width:100%;border-collapse:collapse}.bw-log th{text-align:left;color:#aaa;font-weight:500}
+.bw-log td,.bw-log th{border-bottom:1px solid var(--border);padding:4px}
+.bw-log button{background:none;border:none;color:var(--hot);min-height:40px;cursor:pointer}
+@media (min-width:821px) and (max-width:1599px){
+  .bw-card{gap:.3rem;padding-top:.4rem}.metcon-box .bw-tiles{grid-template-columns:1fr;gap:0}.metcon-box .bw-tile{display:flex;justify-content:space-between;align-items:center;background:none;border:none;padding:.05rem 0}.metcon-box .bw-tile b{font-size:1.1rem;letter-spacing:.5px}.bw-msg{font-size:.74rem;line-height:1.3}
+  .metcon-box .bw-open,.swap-btn{min-height:34px;padding:.2rem .8rem;font-size:.9rem}
+  .z2-num{font-size:1.7rem}.z2-tally{padding:.3rem .6rem;gap:.15rem}
+}
+@media (max-width:560px){.hdr-actions{gap:4px;flex-wrap:nowrap}.hdr-actions .icon-btn,.plan-switch a{padding-left:7px!important;padding-right:7px!important;letter-spacing:.3px!important}.bw-form{grid-template-columns:1fr 1fr}.bw-form button{grid-column:1/-1}}
+@media (max-width:820px), (max-height:520px){.bw-svg text{font-size:20px}}
 @media (min-width:1600px){
+  .bw-tile span{font-size:.95rem}.bw-tile b{font-size:1.8rem}.bw-msg{font-size:1.02rem}
   .main{grid-template-columns:1.5fr 1fr}
   .cols{grid-template-columns:2fr 1fr}
   .cardio-intro{font-size:1.15rem}
@@ -637,6 +688,17 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
     <button class="drawer-btn" onclick="resetProgram()" style="border-color:var(--hot);color:var(--hot);font-size:.95rem;padding:.65rem">↺ RESET PROGRAM TO WEEK 1</button>
   </div>
   <div class="drawer-section">
+    <div class="drawer-section-title">Weight Goal</div>
+    <div class="goal-grid">
+      <label>Start weight (lb)<input type="number" id="goalStart" inputmode="decimal"></label>
+      <label>Goal weight (lb)<input type="number" id="goalEnd" inputmode="decimal"></label>
+      <label>Start date<input type="date" id="goalDate"></label>
+      <label>Daily calories<input type="number" id="goalKcal" inputmode="numeric" step="50"></label>
+    </div>
+    <button class="drawer-btn" onclick="saveGoal()">Save Goal</button>
+    <div class="goal-msg" id="goalMsg" role="status"></div>
+  </div>
+  <div class="drawer-section">
     <div class="drawer-section-title">Plan Rules</div>
     <div class="rules-list" id="rulesList"></div>
   </div>
@@ -644,6 +706,14 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
     <div class="drawer-section-title">Workout Controls</div>
     <button class="drawer-btn danger" id="skipBtn" onclick="toggleSkip()">Skip Day</button>
     <button class="drawer-btn" onclick="resetWorkout()">Reset Today's Progress</button>
+  </div>
+</div>
+
+<!-- WEIGHT TRACKER -->
+<div class="weight-modal" id="weightModal" role="dialog" aria-modal="true" aria-labelledby="weightTitle" onclick="if(event.target===this)closeWeight()">
+  <div class="weight-box">
+    <div class="drawer-header"><div class="drawer-title" id="weightTitle">Body Weight</div><button class="drawer-close" onclick="closeWeight()">✕ Close</button></div>
+    <div id="weightBody"></div>
   </div>
 </div>
 
@@ -694,6 +764,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
       <div class="date-str" id="dateStr"></div>
       <div class="hdr-actions">
         <nav class="plan-switch" aria-label="Training plan"><a href="index.html">Lifting</a><a href="hyrox.html">HYROX</a><a href="garage.html" class="on" aria-current="page">Garage</a></nav>
+        <button class="icon-btn" id="weightBtn" onclick="openWeight()">Weight</button>
         <button class="icon-btn" onclick="openSettings()">Settings</button>
       </div>
     </div>
@@ -807,36 +878,160 @@ const INTENSITY = [60,70,80,40,65,75,85,45,75,85,95,70];
 const EFFORT = ['3 reps in reserve','2 reps in reserve','1 rep in reserve','Deload'];
 const PHASE_NAMES = ['Rebuild','Build','Strength'];
 const WEEK_NOTES = [
-  "W1 — Rebuild: Stop each set with 3 reps left. Moderate weights, more reps. Get every movement feeling smooth.",
-  "W2 — Rebuild: Stop each set with 2 reps left. Beat the weight you used last time each lift came up.",
+  "W1 — Rebuild: Stop each set with 3 reps left. Moderate weights. Write down what you use, it's your baseline.",
+  "W2 — Rebuild: All new exercises. Stop each set with 2 reps left.",
   "W3 — Rebuild: Stop each set with 1 rep left. Extra set on most lifts.",
-  "W4 — Rebuild deload: Fewer sets, about 10% less weight. Let the body catch up.",
-  "W5 — Build: Front squat, barbell bench, chin-ups and Bulgarian split squats come in. Saturday intervals start. 3 reps left.",
-  "W6 — Build: Stop each set with 2 reps left. Add weight to the main lift when every rep was clean.",
-  "W7 — Build: Stop each set with 1 rep left. Heaviest week of the block.",
-  "W8 — Build deload: Fewer sets, about 10% less weight.",
-  "W9 — Strength: Heavier main lifts, 3-5 reps. Stop each set with 3 reps left.",
-  "W10 — Strength: Stop each set with 2 reps left. Rest the full 2-3 min on the main lifts.",
+  "W4 — Light week: Two sets each, easy weights. Let the body catch up.",
+  "W5 — Build: Back squat and deadlift return. Beat your week 1 numbers. Short Saturday intervals start. 3 reps left.",
+  "W6 — Build: Pauses and block pulls. Stop each set with 2 reps left.",
+  "W7 — Build: Stop each set with 1 rep left. Hardest week of the block.",
+  "W8 — Light week: Two sets each, easy weights.",
+  "W9 — Strength: Back squat and deadlift return, heavier. Stop each set with 3 reps left.",
+  "W10 — Strength: Stop each set with 2 reps left. Rest the full 2-3 min on the main lift.",
   "W11 — Strength: Stop each set with 1 rep left. Hardest week of the program.",
-  "W12 — Test week: Heavy sets of 5 on squat and deadlift (not maxes) and a max-rep pull-up check. Good time to re-check body composition.",
+  "W12 — Test week: Heavy sets of 5 on squat and deadlift (not maxes) and a max-rep pull-up check. Everything else is light.",
 ];
 const PHASE_DESCS = [
-  "Relearn the movements and rebuild work capacity. Main lifts 6-8 reps.",
-  "Heavier, with new exercises. Main lifts 5-6 reps. Intervals start on Saturdays.",
-  "Heavier main lifts, 3-5 reps. Week 12 is a heavy-5 and pull-up check."
+  "Learn the movements and rebuild work capacity. Main lifts mostly 6-8 reps.",
+  "Heavier, with pauses and new variations. Short intervals start on Saturdays.",
+  "Heavier main lifts, mostly 4-5 reps. Week 12 is a heavy-5 and pull-up check."
 ];
 const LIFT_TITLES = {"Mon": "DAY 1 \u2014 SQUAT + PUSH/PULL", "Wed": "DAY 2 \u2014 HINGE + VERTICAL PUSH/PULL", "Fri": "DAY 3 \u2014 SINGLE-LEG + CORE"};
 const WARMUP = ["Warm-up","3 easy sled pushes or 5 min bike/rower, then 2 light sets of the main lift","5 min",""];
-// GARAGE[block][weekInBlock][day] = {ex:[[name, detail, sets, log]], mob:{items, note}}
-const GARAGE = [[{"Mon":{"ex":[["Back squat","Main lift — Same lift all block so you can add weight. Safety arms just below depth.","3×8","lbs"],["DB bench press","Press","3×10","lbs"],["Chest-supported DB row","Row","3×10","lbs"],["DB Romanian deadlift","Accessory","3×10","lbs"],["Dead bug","Core","3×8/side",""]],"mob":{"items":[["Deep goblet squat hold","2×45s"],["Couch stretch","45s/side"]],"note":"About 5 min. Slow breathing, ease into each stretch. Nothing to log."}},"Wed":{"ex":[["Deadlift","Main lift — Reset every rep. Technique first.","3×6","lbs"],["Viking landmine press","Overhead","3×10","lbs"],["Band-assisted pull-up","Pull — Lightest band that gets all reps. Log the band color.","3×6","band"],["Goblet squat","Accessory","3×12","lbs"],["Hanging knee raise","Core","3×10",""]],"mob":{"items":[["Hamstring stretch, heel on bench","45s/side"],["Dead hang","2×30s"]],"note":"About 5 min. Nothing to log."}},"Fri":{"ex":[["DB reverse lunge","Main lift — Step back, front shin stays vertical.","3×8/leg","lbs"],["Band-assisted dips","Push","3×6","lbs"],["Single-arm landmine row","Row","3×10/side","lbs"],["Kettlebell swing","Accessory","3×15","lbs"],["Band Pallof press","Core","3×10/side",""]],"mob":{"items":[["Half-kneeling hip flexor stretch","45s/side"],["Ankle rocks","10/side"]],"note":"About 5 min. Nothing to log."}}},{"Mon":{"ex":[["Back squat","Main lift — Same lift all block so you can add weight. Safety arms just below depth.","3×8","lbs"],["Barbell bench press","Press","3×8","lbs"],["Landmine T-bar row","Row","3×10","lbs"],["EZ-bar curl + DB lateral raise","Accessory","3×12","lbs"],["Plank","Core","3×30s",""]],"mob":{"items":[["90/90 hip switches","2×8/side"],["Doorway chest stretch","45s/side"]],"note":"About 5 min. Slow breathing, ease into each stretch. Nothing to log."}},"Wed":{"ex":[["Deadlift","Main lift — Reset every rep. Technique first.","3×6","lbs"],["Seated DB shoulder press","Overhead","3×10","lbs"],["Band-assisted chin-up","Pull — Lightest band that gets all reps. Log the band color.","3×6","band"],["Farmer carry","Accessory","4×100 ft","lbs"],["Ring/TRX body saw","Core","3×8",""]],"mob":{"items":[["Open-book T-spine rotation","8/side"],["Child's pose with lat reach","45s"]],"note":"About 5 min. Nothing to log."}},"Fri":{"ex":[["DB reverse lunge","Main lift — Step back, front shin stays vertical.","3×8/leg","lbs"],["Ring/TRX push-up","Push","3×10","lbs"],["Ring/TRX row","Row","3×12","lbs"],["Barbell hip thrust","Accessory","3×12","lbs"],["Dead bug","Core","3×8/side",""]],"mob":{"items":[["Pigeon stretch on bench","45s/side"],["Cat-cow","x10"]],"note":"About 5 min. Nothing to log."}}},{"Mon":{"ex":[["Back squat","Main lift — Same lift all block so you can add weight. Safety arms just below depth.","4×8","lbs"],["DB bench press","Press","4×10","lbs"],["Ring/TRX row","Row","4×12","lbs"],["Barbell hip thrust","Accessory","3×12","lbs"],["Band Pallof press","Core","3×10/side",""]],"mob":{"items":[["Deep goblet squat hold","2×45s"],["Couch stretch","45s/side"]],"note":"About 5 min. Slow breathing, ease into each stretch. Nothing to log."}},"Wed":{"ex":[["Deadlift","Main lift — Reset every rep. Technique first.","4×6","lbs"],["Viking landmine press","Overhead","4×10","lbs"],["Band-assisted pull-up","Pull — Lightest band that gets all reps. Log the band color.","4×7","band"],["DB step-up to box","Accessory","3×8/leg","lbs"],["Hanging knee raise","Core","3×12",""]],"mob":{"items":[["Hamstring stretch, heel on bench","45s/side"],["Dead hang","2×30s"]],"note":"About 5 min. Nothing to log."}},"Fri":{"ex":[["DB reverse lunge","Main lift — Step back, front shin stays vertical.","3×10/leg","lbs"],["Band-assisted dips","Push","4×8","lbs"],["Chest-supported DB row","Row","4×10","lbs"],["Sandbag clean to shoulder","Accessory","3×5/side","lbs"],["Landmine rotation","Core","3×8/side",""]],"mob":{"items":[["Half-kneeling hip flexor stretch","45s/side"],["Ankle rocks","10/side"]],"note":"About 5 min. Nothing to log."}}},{"Mon":{"ex":[["Back squat","Main lift — Same lift all block so you can add weight. Safety arms just below depth.","2×8","lbs"],["Barbell bench press","Press","2×8","lbs"],["Single-arm DB row","Row","2×10/side","lbs"],["Hammer curl + DB triceps ext.","Accessory","2×12","lbs"],["Dead bug","Core","2×8/side",""]],"mob":{"items":[["90/90 hip switches","2×8/side"],["Doorway chest stretch","45s/side"]],"note":"About 5 min. Slow breathing, ease into each stretch. Nothing to log."}},"Wed":{"ex":[["Deadlift","Main lift — Reset every rep. Technique first.","2×5","lbs"],["Seated DB shoulder press","Overhead","2×8","lbs"],["Band-assisted chin-up","Pull — Lightest band that gets all reps. Log the band color.","2×5","band"],["Farmer carry","Accessory","2×100 ft","lbs"],["Plank","Core","2×30s",""]],"mob":{"items":[["Open-book T-spine rotation","8/side"],["Child's pose with lat reach","45s"]],"note":"About 5 min. Nothing to log."}},"Fri":{"ex":[["DB reverse lunge","Main lift — Step back, front shin stays vertical.","2×8/leg","lbs"],["Push-up","Push","2×10","lbs"],["Single-arm landmine row","Row","2×8/side","lbs"],["Kettlebell swing","Accessory","2×15","lbs"],["Band Pallof press","Core","2×10/side",""]],"mob":{"items":[["Pigeon stretch on bench","45s/side"],["Cat-cow","x10"]],"note":"About 5 min. Nothing to log."}}}],[{"Mon":{"ex":[["Front squat","Main lift — Same lift all block. Clean grip or cross-arm grip, elbows high.","4×6","lbs"],["Barbell bench press","Press","4×6","lbs"],["Landmine T-bar row (wide grip)","Row","3×8","lbs"],["Single-leg DB RDL","Accessory","3×8/leg","lbs"],["Ring/TRX body saw","Core","3×8",""]],"mob":{"items":[["Deep goblet squat hold","2×45s"],["Couch stretch","45s/side"]],"note":"About 5 min. Front squat needs wrist and upper-back mobility too: add 30s of wrist stretches if the rack position is tight."}},"Wed":{"ex":[["Deadlift","Main lift — Start 5-10 lb above your Week 3 weight.","4×5","lbs"],["Standing barbell overhead press","Overhead","3×6","lbs"],["Chin-up","Pull — Band as needed. Try a lighter band than Block 1.","3×6","band"],["Bulgarian split squat","Accessory","3×8/leg","lbs"],["Hanging knee raise","Core","3×12",""]],"mob":{"items":[["Hamstring stretch, heel on bench","45s/side"],["Dead hang","2×30s"]],"note":"About 5 min. Nothing to log."}},"Fri":{"ex":[["DB step-up to box","Main lift — Knee-height box. Drive through the top foot.","3×8/leg","lbs"],["Ring/TRX push-up","Push","3×10","lbs"],["Ring/TRX row","Row","3×10","lbs"],["Sandbag clean to shoulder","Accessory","3×5/side","lbs"],["Landmine rotation","Core","3×8/side",""]],"mob":{"items":[["Half-kneeling hip flexor stretch","45s/side"],["Ankle rocks","10/side"]],"note":"About 5 min. Nothing to log."}}},{"Mon":{"ex":[["Front squat","Main lift — Same lift all block. Clean grip or cross-arm grip, elbows high.","4×6","lbs"],["Incline DB bench press","Press","3×10","lbs"],["Barbell Pendlay row","Row","3×8","lbs"],["EZ-bar skull crusher + hammer curl","Accessory","3×12","lbs"],["Hanging knee raise","Core","3×12",""]],"mob":{"items":[["90/90 hip switches","2×8/side"],["Doorway chest stretch","45s/side"]],"note":"About 5 min. Front squat needs wrist and upper-back mobility too: add 30s of wrist stretches if the rack position is tight."}},"Wed":{"ex":[["Deadlift","Main lift","4×5","lbs"],["Viking landmine press","Overhead","3×10","lbs"],["Pull-up","Pull — Band as needed. Try a lighter band than Block 1.","3×6","band"],["Suitcase carry","Accessory","4×75 ft/side","lbs"],["Hollow hold","Core","3×25s",""]],"mob":{"items":[["Open-book T-spine rotation","8/side"],["Child's pose with lat reach","45s"]],"note":"About 5 min. Nothing to log."}},"Fri":{"ex":[["DB step-up to box","Main lift — Knee-height box. Drive through the top foot.","3×8/leg","lbs"],["Band-assisted dips","Push","3×8","lbs"],["Single-arm landmine row","Row","3×10/side","lbs"],["Kettlebell swing","Accessory","3×20","lbs"],["Band Pallof press","Core","3×12/side",""]],"mob":{"items":[["Pigeon stretch on bench","45s/side"],["Cat-cow","x10"]],"note":"About 5 min. Nothing to log."}}},{"Mon":{"ex":[["Front squat","Main lift — Same lift all block. Clean grip or cross-arm grip, elbows high.","5×6","lbs"],["Barbell bench press","Press","5×6","lbs"],["Chest-supported DB row","Row","4×10","lbs"],["Barbell hip thrust","Accessory","3×10","lbs"],["Ring/TRX body saw","Core","3×10",""]],"mob":{"items":[["Deep goblet squat hold","2×45s"],["Couch stretch","45s/side"]],"note":"About 5 min. Front squat needs wrist and upper-back mobility too: add 30s of wrist stretches if the rack position is tight."}},"Wed":{"ex":[["Deadlift","Main lift","5×5","lbs"],["Standing barbell overhead press","Overhead","4×6","lbs"],["Chin-up","Pull — Band as needed. Try a lighter band than Block 1.","4×7","band"],["Bulgarian split squat","Accessory","3×10/leg","lbs"],["Hanging knee raise","Core","3×15",""]],"mob":{"items":[["Hamstring stretch, heel on bench","45s/side"],["Dead hang","2×30s"]],"note":"About 5 min. Nothing to log."}},"Fri":{"ex":[["DB step-up to box","Main lift — Knee-height box. Drive through the top foot.","3×10/leg","lbs"],["Feet-elevated push-up","Push","4×12","lbs"],["Ring/TRX row","Row","4×12","lbs"],["Sandbag bear-hug carry","Accessory","4×100 ft","lbs"],["Landmine rotation","Core","3×10/side",""]],"mob":{"items":[["Half-kneeling hip flexor stretch","45s/side"],["Ankle rocks","10/side"]],"note":"About 5 min. Nothing to log."}}},{"Mon":{"ex":[["Front squat","Main lift — Same lift all block. Clean grip or cross-arm grip, elbows high.","2×6","lbs"],["Incline DB bench press","Press","2×10","lbs"],["Ring/TRX row","Row","2×10","lbs"],["EZ-bar curl + DB lateral raise","Accessory","2×12","lbs"],["Plank","Core","2×30s",""]],"mob":{"items":[["90/90 hip switches","2×8/side"],["Doorway chest stretch","45s/side"]],"note":"About 5 min. Front squat needs wrist and upper-back mobility too: add 30s of wrist stretches if the rack position is tight."}},"Wed":{"ex":[["Deadlift","Main lift","2×5","lbs"],["Viking landmine press","Overhead","2×8","lbs"],["Pull-up","Pull — Band as needed. Try a lighter band than Block 1.","2×5","band"],["Farmer carry","Accessory","2×100 ft","lbs"],["Hollow hold","Core","2×20s",""]],"mob":{"items":[["Open-book T-spine rotation","8/side"],["Child's pose with lat reach","45s"]],"note":"About 5 min. Nothing to log."}},"Fri":{"ex":[["DB step-up to box","Main lift — Knee-height box. Drive through the top foot.","2×8/leg","lbs"],["Band-assisted dips","Push","2×6","lbs"],["Single-arm landmine row","Row","2×8/side","lbs"],["Kettlebell swing","Accessory","2×15","lbs"],["Band Pallof press","Core","2×10/side",""]],"mob":{"items":[["Pigeon stretch on bench","45s/side"],["Cat-cow","x10"]],"note":"About 5 min. Nothing to log."}}}],[{"Mon":{"ex":[["Back squat","Main lift — Safety arms set.","5×5","lbs"],["Incline DB bench press","Press","4×8","lbs"],["Barbell Pendlay row","Row","4×6","lbs"],["Barbell hip thrust","Accessory","3×8","lbs"],["Barbell rollout from knees","Core","3×8",""]],"mob":{"items":[["Deep goblet squat hold","2×45s"],["Couch stretch","45s/side"]],"note":"About 5 min. Nothing to log."}},"Wed":{"ex":[["Deadlift","Main lift","5×3","lbs"],["Push press","Overhead","4×5","lbs"],["Pull-up","Pull","4×5","band"],["Front-foot-elevated split squat","Accessory","3×8/leg","lbs"],["Hanging leg raise","Core","3×8",""]],"mob":{"items":[["Hamstring stretch, heel on bench","45s/side"],["Dead hang","2×30s"]],"note":"About 5 min. Nothing to log."}},"Fri":{"ex":[["Bulgarian split squat","Main lift — Rear foot on the bench. Slow 3-sec lowering once the 55s get easy.","3×8/leg","lbs"],["Weighted dip","Push — DB between your feet once bodyweight is easy.","3×8","lbs"],["Single-arm landmine row","Row","4×8/side","lbs"],["Sandbag to shoulder","Accessory","4×5/side","lbs"],["Landmine rotation","Core","3×10/side",""]],"mob":{"items":[["Half-kneeling hip flexor stretch","45s/side"],["Ankle rocks","10/side"]],"note":"About 5 min. Nothing to log."}}},{"Mon":{"ex":[["Back squat","Main lift — Safety arms set.","5×4","lbs"],["Barbell bench press","Press","4×5","lbs"],["Chest-supported DB row","Row","4×10","lbs"],["EZ-bar curl + overhead DB triceps ext.","Accessory","3×10","lbs"],["Hanging knee raise","Core","3×15",""]],"mob":{"items":[["90/90 hip switches","2×8/side"],["Doorway chest stretch","45s/side"]],"note":"About 5 min. Nothing to log."}},"Wed":{"ex":[["Deadlift","Main lift","5×3","lbs"],["Viking landmine press","Overhead","4×8","lbs"],["Chin-up","Pull","4×6","band"],["Sandbag bear-hug carry","Accessory","4×100 ft","lbs"],["Ring/TRX body saw","Core","3×10",""]],"mob":{"items":[["Open-book T-spine rotation","8/side"],["Child's pose with lat reach","45s"]],"note":"About 5 min. Nothing to log."}},"Fri":{"ex":[["Bulgarian split squat","Main lift — Rear foot on the bench. Slow 3-sec lowering once the 55s get easy.","4×8/leg","lbs"],["Viking landmine press","Push","4×8","lbs"],["Ring/TRX row","Row","3×12","lbs"],["DB Romanian deadlift","Accessory — soft knees, hips back, stop when the hamstrings stretch. Use the 55s, slow the lowering if they're light.","3×10","lbs"],["Reverse crunch on bench","Core","3×15",""]],"mob":{"items":[["Pigeon stretch on bench","45s/side"],["Cat-cow","x10"]],"note":"About 5 min. Nothing to log."}}},{"Mon":{"ex":[["Back squat","Main lift — Safety arms set.","5×3","lbs"],["Incline DB bench press","Press","5×8","lbs"],["Barbell Pendlay row","Row","5×6","lbs"],["Single-leg DB RDL","Accessory","3×8/leg","lbs"],["Barbell rollout from knees","Core","3×10",""]],"mob":{"items":[["Deep goblet squat hold","2×45s"],["Couch stretch","45s/side"]],"note":"About 5 min. Nothing to log."}},"Wed":{"ex":[["Deadlift","Main lift","4×3","lbs"],["Push press","Overhead","5×5","lbs"],["Pull-up","Pull","5×5","band"],["Front-foot-elevated split squat","Accessory","3×10/leg","lbs"],["Hanging leg raise","Core","3×10",""]],"mob":{"items":[["Hamstring stretch, heel on bench","45s/side"],["Dead hang","2×30s"]],"note":"About 5 min. Nothing to log."}},"Fri":{"ex":[["Bulgarian split squat","Main lift — Rear foot on the bench. Slow 3-sec lowering once the 55s get easy.","4×10/leg","lbs"],["Weighted dip","Push — DB between your feet once bodyweight is easy.","4×8","lbs"],["Single-arm landmine row","Row","4×10/side","lbs"],["Sandbag to shoulder","Accessory","5×5/side","lbs"],["Landmine rotation","Core","3×12/side",""]],"mob":{"items":[["Half-kneeling hip flexor stretch","45s/side"],["Ankle rocks","10/side"]],"note":"About 5 min. Nothing to log."}}},{"Mon":{"ex":[["Back squat","Main lift — Safety arms set. Work up to a heavy set of 5, stopping with 1-2 reps left. Compare to your Week 9 weights.","Heavy 5","lbs"],["Barbell bench press","Press","2×5","lbs"],["Landmine T-bar row","Row","2×8","lbs"],["EZ-bar curl + overhead DB triceps ext.","Accessory","1×12","lbs"],["Plank","Core","2×30s",""]],"mob":{"items":[["90/90 hip switches","2×8/side"],["Doorway chest stretch","45s/side"]],"note":"About 5 min. Nothing to log."}},"Wed":{"ex":[["Deadlift","Main lift — Work up to a heavy set of 5, stopping with 1-2 reps left. Clean reps only.","Heavy 5","lbs"],["Viking landmine press","Overhead","2×8","lbs"],["Pull-up","Pull — Max reps with your lightest band. Compare to Week 1.","1×max","band"],["Goblet squat","Accessory","2×10","lbs"],["Hollow hold","Core","2×20s",""]],"mob":{"items":[["Open-book T-spine rotation","8/side"],["Child's pose with lat reach","45s"]],"note":"About 5 min. Nothing to log."}},"Fri":{"ex":[["Bulgarian split squat","Main lift — Rear foot on the bench. Slow 3-sec lowering once the 55s get easy.","2×8/leg","lbs"],["Ring/TRX push-up","Push","2×10","lbs"],["Ring/TRX row","Row","2×10","lbs"],["DB Romanian deadlift","Accessory — soft knees, hips back, stop when the hamstrings stretch. Use the 55s, slow the lowering if they're light.","2×10","lbs"],["Reverse crunch on bench","Core","2×12",""]],"mob":{"items":[["Pigeon stretch on bench","45s/side"],["Cat-cow","x10"]],"note":"About 5 min. Nothing to log."}}}]];
-const DAILY_TARGETS = [["Calories","~2,300 kcal"],["Protein","190-200 g"],["Steps","8-10k"]];
+// ── WORKOUT ROTATION ─────────────────────────────────────────────────────────
+// Every week is different. Main lifts follow a fixed 12-week order, so back squat and
+// deadlift come back about every 4 weeks and can be compared. All other slots draw from
+// a 12-exercise pool, shifted each round so the next 12 weeks pair up differently.
+// Main: [name, sets, note]
+const MAIN = {
+  Mon:[
+    ["Back squat","3×8","Safety arms just below depth."],
+    ["Box squat","3×8","Bar on back. Sit to the box, pause, stand."],
+    ["Front squat","4×6","Clean or cross-arm grip, elbows high."],
+    ["Goblet squat","2×10","Light week. Sit tall between your hips."],
+    ["Back squat","4×6","Try 10 lb more than week 1."],
+    ["Pause back squat","4×5","2 seconds at the bottom. Go lighter than usual."],
+    ["Pause front squat","4×5","2 seconds at the bottom, elbows high."],
+    ["Landmine squat","2×10","Light week. Hold the bar end at your chest."],
+    ["Back squat","4×5","Try 10 lb more than week 5."],
+    ["Front squat","4×4","Heavier than week 3."],
+    ["Box squat","4×4","Heavier than week 2. Pause on the box."],
+    ["Back squat","Heavy 5","Work up to one heavy set of 5, 1-2 reps left. Safety arms set."]],
+  Wed:[
+    ["Deadlift","3×6","Reset every rep. Technique first."],
+    ["Barbell Romanian deadlift","3×8","Soft knees, hips back, stop at a hamstring stretch."],
+    ["Sumo deadlift","4×6","Wide stance, knees out, chest up."],
+    ["KB deadlift","2×10","Light week. Smooth reps."],
+    ["Deadlift","4×5","Try 10 lb more than week 1."],
+    ["Block-pull deadlift","4×5","Bar raised on plates, just below the knee."],
+    ["Barbell Romanian deadlift","4×8","Heavier than week 2. Slow on the way down."],
+    ["KB sumo deadlift","2×10","Light week. Wide stance."],
+    ["Deadlift","4×4","Try 10 lb more than week 5."],
+    ["Sumo deadlift","4×4","Heavier than week 3."],
+    ["Block-pull deadlift","4×3","Heavier than week 6."],
+    ["Deadlift","Heavy 5","Work up to one heavy set of 5, 1-2 reps left. Clean reps only."]],
+  Fri:[
+    ["Supported split squat","3×8/leg","One hand on the rack. Only as deep as your knees like."],
+    ["Step-up to low box","3×8/leg","Box below knee height. Lower slowly."],
+    ["DB split squat","3×8/leg","Both feet on the floor. Light DBs."],
+    ["Lateral step-up to low box","2×8/leg","Light week. Step up sideways."],
+    ["DB step-up to low box","3×8/leg","Drive through the top foot."],
+    ["DB reverse lunge","3×8/leg","Step back, front shin stays vertical."],
+    ["Goblet split squat","3×10/leg","One DB or KB at your chest."],
+    ["Supported split squat","2×10/leg","Light week. One hand on the rack."],
+    ["DB reverse lunge","4×8/leg","Heavier than week 6."],
+    ["Slow DB step-up to low box","4×8/leg","3 seconds down on every rep."],
+    ["Pause DB split squat","4×8/leg","2 seconds at the bottom."],
+    ["Step-up to low box","2×10/leg","Light week. No weight needed."]]
+};
+// Pools: [name, type]. bb barbell, db dumbbell/KB/landmine, bw body weight, band, arm supersets,
+// side = per side, leg = per leg, carry = 100 ft, sled = 50 ft, swing = high reps, sec = seconds
+const POOLS = {
+  press:[["DB bench press","db"],["Barbell bench press","bb"],["Incline DB bench press","db"],["DB floor press","db"],["Pause barbell bench press","bb"],["Neutral-grip DB bench press","db"],["Incline barbell bench press","bb"],["DB squeeze press","db"],["Barbell floor press","bb"],["Single-arm DB bench press","side"],["Slow-lowering barbell bench press","bb"],["Alternating DB bench press","side"]],
+  row:[["Chest-supported DB row","db"],["Landmine T-bar row","db"],["Barbell bent-over row","bb"],["Ring/TRX row","bw"],["Single-arm DB row","side"],["Barbell Pendlay row","bb"],["Wide-grip landmine row","db"],["Two-KB row","db"],["Underhand barbell row","bb"],["Chest-supported wide DB row","db"],["Single-arm landmine row","side"],["Pause ring/TRX row","bw"]],
+  push:[["Incline push-up, hands on bench","bw"],["Half-kneeling landmine press","side"],["Close-grip bench press","bb"],["Standing ring/TRX chest press","bw"],["KB floor press","side"],["Push-up, hands on low box","bw"],["Seated DB Arnold press","db"],["EZ-bar floor press","db"],["Single-arm landmine press","side"],["Push-up","bw"],["Two-hand landmine chest press","db"],["Close-grip incline push-up","bw"]],
+  overhead:[["Viking landmine press","db"],["Seated DB shoulder press","db"],["Standing barbell overhead press","bb"],["Single-arm KB press","side"],["Landmine push press","side"],["Standing DB shoulder press","db"],["Push press","bb"],["Tall-kneeling landmine press","db"],["Seated barbell overhead press","bb"],["KB push press","side"],["EZ-bar overhead press","db"],["Alternating DB shoulder press","side"]],
+  // weeks 1 and 12 stay fixed as the start and finish test
+  pull:[["Band-assisted pull-up","assist"],["Kneeling band lat pulldown","band"],["Band-assisted chin-up","assist"],["Feet-on-floor ring pull-up","bw"],["Band-assisted wide-grip pull-up","assist"],["DB pullover","db"],["Foot-assisted pull-up on box","bw"],["Single-arm band pulldown","bandside"],["Band-assisted close-grip chin-up","assist"],["Pause band-assisted pull-up","assist"],["Slow-lowering band-assisted chin-up","assist"],["Band-assisted pull-up","assist"]],
+  acc1:[["DB Romanian deadlift","db"],["EZ-bar curl + DB lateral raise","arm"],["Barbell hip thrust","db"],["Hammer curl + DB triceps extension","arm"],["Staggered-stance DB RDL","leg"],["EZ-bar skull crusher + DB curl","arm"],["Barbell glute bridge","db"],["Band pushdown + EZ-bar curl","arm"],["Landmine Romanian deadlift","db"],["Incline DB curl + overhead triceps ext.","arm"],["Single-leg glute bridge","legbw"],["EZ-bar reverse curl + rear delt raise","arm"]],
+  acc2:[["Goblet box squat","db"],["Farmer carry","carry"],["Backward sled drag","sled"],["Suitcase carry","carryside"],["Wall ball","swing"],["Sandbag bear-hug carry","carry"],["Sled push","sled"],["KB front-rack carry","carry"],["Banded lateral walk","bandside"],["Sandbag squat","db"],["Overhead plate carry","carry"],["Sled push + backward drag","sled"]],
+  acc3:[["Kettlebell swing","swing"],["Sandbag clean to shoulder","clean"],["Sled march","sled"],["Sandbag deadlift","db"],["Med ball slam","swing"],["Farmer carry","carry"],["Barbell hip thrust","db"],["Arms-only sled pull","sled"],["KB clean","side"],["Sandbag bear-hug carry","carry"],["Single-arm KB swing","side"],["KB Romanian deadlift","db"]]
+};
+// First 12 are the easier ones and fill weeks 1-4; the harder four start in week 5
+const CORE = [["Dead bug","side"],["Plank","sec"],["Band Pallof press","side"],["Reverse crunch on bench","bw"],["Side plank","secside"],["Landmine rotation","side"],["Bird dog","side"],["Bear hold","sec"],["Band wood chop","side"],["Kneeling band crunch","bw"],["Bent-knee hollow hold","sec"],["KB plank pull-through","side"],["Hanging knee raise","bw"],["Ring/TRX body saw","bw"],["Barbell rollout from knees","bw"],["Med ball Russian twist","side"]];
+const MOBILITY = {
+  Mon:[[["Deep goblet squat hold","2×45s"],["Couch stretch","45s/side"]],[["90/90 hip switches","2×8/side"],["Doorway chest stretch","45s/side"]],[["Half-kneeling hip flexor stretch","45s/side"],["Thread the needle","8/side"]],[["Wide-knee rock-back","2×10"],["Wrist and forearm stretch","45s/side"]]],
+  Wed:[[["Hamstring stretch, heel on bench","45s/side"],["Feet-assisted dead hang","2×20s"]],[["Open-book T-spine rotation","8/side"],["Child's pose with lat reach","45s"]],[["Figure-four stretch","45s/side"],["Bench lat stretch","2×45s"]],[["Calf stretch on step","45s/side"],["Cat-cow","×10"]]],
+  Fri:[[["Pigeon stretch on bench","45s/side"],["Cat-cow","×10"]],[["Half-kneeling hip flexor stretch","45s/side"],["Ankle rocks","10/side"]],[["Frog stretch","2×45s"],["Child's pose with lat reach","45s"]],[["Lying quad stretch","45s/side"],["Open-book T-spine rotation","8/side"]]]
+};
+const SLOTS = {
+  Mon:[["Press","press",0,1],["Row","row",0,5],["Accessory","acc1",0,7]],
+  Wed:[["Overhead press","overhead",0,5],["Pull","pull",0,3],["Legs and carries","acc2",0,7]],
+  Fri:[["Push","push",0,7],["Row","row",6,5],["Power and carries","acc3",0,5]]
+};
+const SLOT_NOTES = {
+  "assist":"Lightest band that gets all reps. Foot on the box if it's too hard",
+  "sled":"50 ft per trip. Easy on the joints",
+  "arm":"Back to back, then rest",
+  "Push-up":"Hands on the bench if you can't get every rep"
+};
+function setsFor(type,week){
+  var b=getPhase(week),i=getPhSub(week),light=i===3;
+  var n=light?2:(b===0?3:(i===0?3:4)),acc=light?2:3;
+  switch(type){
+    case 'bb':return n+'×'+[8,6,5][b];
+    case 'db':case 'bw':return n+'×10';
+    case 'side':return n+'×8/side';
+    case 'leg':case 'legbw':return acc+'×8/leg';
+    case 'clean':return acc+'×5/side';
+    case 'assist':return n+'×'+(b===2?5:6);
+    case 'band':return n+'×12';
+    case 'bandside':return acc+'×12/side';
+    case 'arm':return acc+'×'+(b===2?10:12);
+    case 'swing':return acc+'×15';
+    case 'carry':return (light?2:4)+'×100 ft';
+    case 'carryside':return acc+'×75 ft/side';
+    case 'sled':return (light?3:4+b)+'×50 ft';
+  }
+}
+function coreSets(type,week){
+  var b=getPhase(week),s=getPhSub(week)===3?2:3;
+  if(type==='sec')return s+'×'+[20,30,40][b]+'s';
+  if(type==='secside')return s+'×'+[15,20,30][b]+'s/side';
+  return s+'×'+[8,10,12][b]+(type==='side'?'/side':'');
+}
+function logKind(type){return {bw:'reps',legbw:'reps',assist:'band',band:'band',bandside:'band'}[type]||'lbs';}
+function sessionFor(round,week,day){
+  var m=MAIN[day][week-1],ex=[[m[0],'Main lift — '+m[2],m[1],'lbs']];
+  SLOTS[day].forEach(function(s){
+    var pool=POOLS[s[1]],i=(week-1+s[2]+(round-1)*s[3])%12;
+    if(s[1]==='pull')i=(week===1||week===12)?week-1:1+(week-2+(round-1)*s[3])%10;
+    var e=pool[i],note=SLOT_NOTES[e[0]]||SLOT_NOTES[e[1]],sets=setsFor(e[1],week);
+    if(s[1]==='pull'&&week===12){sets='1×max';note='Use your week 1 band so the comparison is fair';}
+    ex.push([e[0],s[0]+(note?' — '+note+'.':''),sets,logKind(e[1])]);
+  });
+  var c=CORE[((week-1)*3+LIFT_DAYS.indexOf(day))%CORE.length];
+  ex.push([c[0],'Core',coreSets(c[1],week),'']);
+  return {ex:ex,mob:{items:MOBILITY[day][(week+round-2)%4],note:'About 5 min. Slow breathing, ease into each stretch.'}};
+}
+
+var BW=(function(){
+  var d={start:null,goal:null,startDate:null,kcal:2300,w:{}};
+  try{return Object.assign(d,JSON.parse(localStorage.getItem('lehocky_bodyweight'))||{});}catch(e){return d;}
+})();
+function dailyTargets(){return [["Calories","~"+BW.kcal.toLocaleString('en-US')+" kcal"],["Protein","190-200 g"],["Steps","8-10k"]];}
 const PLAN_RULES = [
-  ["Adding weight","Main lift: once you get every rep of every set at the target effort, add weight next session: 10 lb for squat and deadlift, 5 lb for the others. Rotating slots: beat the weight you used the last time that exercise came up."],
+  ["If something hurts, swap it","Lunges or step-ups: goblet squat to the box. Back or front squat: goblet squat. Overhead press: landmine press. Push-ups: hands on the bench. Deadlift: raise the bar on plates, or DB Romanian deadlift. Sharp or lasting pain: stop and get it checked."],
+  ["Before the hard sessions","Check with your doctor before the intervals and heavy lifting, especially with heart, blood pressure or blood sugar issues, or medication for them. Stop for chest pain, dizziness or unusual breathlessness."],
+  ["Calories","Judge the weekly average, not one day. Flat for 2-3 weeks: cut 100-200 calories a day or add 2,000 steps. Losing more than 2.5 lb a week after the first month: eat about 200 more."],
+  ["Cardio build-up","Zone 2 starts at 20 min and adds 5 a week, up to 40. Intervals start short, change every week, and are optional: use the swap button on Saturday if Zone 2 still feels hard."],
+  ["Adding weight","Every week is different, so use the log box: it shows what you lifted the last time an exercise came up. Back squat and deadlift return about every 4 weeks. Aim for 10 lb more on those and 5 lb on the rest. While you're losing weight, holding steady also counts as a win."],
   ["Effort","Week 1 of each block: stop each set with 3 reps left. Week 2: 2 reps left. Week 3: 1 rep left. Week 4: deload, fewer sets and about 10% less weight."],
   ["Rest","2-3 min between sets of the main lifts. 60-90 sec on everything else."],
+  ["After week 12","Start the next round. The exercises pair up differently, and your old weights carry over so you can beat them. Four rounds is about a year."],
   ["Dumbbells top out at 55 lb","When a DB lift gets easy at 55: slow the lowering to 3 seconds, add a 2-second pause, or add reps."],
   ["Missed a day","Do the next session in order. Don't double up."],
-  ["What to log","Weight in the log box. For band-assisted work, log the band color."]
+  ["What to log","Weight or reps in the log box. For band-assisted work, log the band color."]
 ];
 
 // ── LOCALSTORAGE PERSISTENCE ──────────────────────────────────────────────────
@@ -857,7 +1052,10 @@ function saveState() {
       skipped: state.skipped,
       done: state.done,
       programStart: state.programStart,
-      log: state.log
+      log: state.log,
+      pastLogs: state.pastLogs,
+      round: state.round,
+      swap: state.swap
     }));
   } catch(e) {}
 }
@@ -914,6 +1112,8 @@ function startProgramToday() {
   state.week = 1;
   state.done = {};
   state.skipped = {};
+  state.swap = {};
+  archiveLog();
   saveState();
   renderAll();
   var disp = document.getElementById('currentStartDisplay');
@@ -922,12 +1122,15 @@ function startProgramToday() {
 }
 
 function resetProgram() {
-  if(!confirm('Reset entire program back to Week 1? All progress will be cleared.')) return;
+  if(!confirm('Reset entire program back to Week 1? Workouts and logged lifts will be cleared. Weigh-ins are kept.')) return;
   state.programStart = null;
   state.week = 1;
   state.done = {};
   state.skipped = {};
   state.log = {};
+  state.pastLogs = [];
+  state.round = 1;
+  state.swap = {};
   state.deload = false;
   state.weekOverride = false;
   try { localStorage.removeItem('lehocky_garage_state'); } catch(e) {}
@@ -943,7 +1146,7 @@ function resetProgram() {
   closeSettings();
 }
 
-var state = {week:1, day:null, deload:false, skipped:{}, done:{}, log:{}, programStart:null, weekOverride:false};
+var state = {week:1, day:null, deload:false, skipped:{}, done:{}, log:{}, pastLogs:[], round:1, swap:{}, programStart:null, weekOverride:false};
 
 function getToday(){return JS_TO_KEY[new Date().getDay()];}
 function getPhase(w){return w<=4?0:w<=8?1:2;}
@@ -1126,29 +1329,49 @@ function toggleSkip(){const k=state.week+'-'+state.day;state.skipped[k]=!state.s
 function resetWorkout(){const dk=state.week+'-'+state.day;state.done[dk]={};saveState();renderWorkout();}
 
 function dayTypeMap(w){
-  var sat=w>=5?'4×4 Intervals':'Zone 2';
+  var sat=isInterval(w,'Sat')?'Intervals':'Zone 2';
   return {Mon:'Day 1',Tue:'Zone 2',Wed:'Day 2',Thu:'Zone 2',Fri:'Day 3',Sat:sat};
 }
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function effortLabel(w){return w===12?'Test week':EFFORT[getPhSub(w)];}
 
-// Most recent value logged for this exercise before the given week
+// Most recent value logged for this exercise: earlier this round, then earlier rounds
 function lastLogged(name,week){
   var key=name.toLowerCase();
-  for(var w=week-1;w>=1;w--){
-    for(var i=0;i<LIFT_DAYS.length;i++){
-      var e=state.log[w+'-'+LIFT_DAYS[i]];
+  function scan(log,from){
+    for(var w=from;w>=1;w--)for(var i=0;i<LIFT_DAYS.length;i++){
+      var e=log[w+'-'+LIFT_DAYS[i]];
       if(e&&e[key])return {val:e[key],week:w};
     }
+    return null;
   }
-  return null;
+  var hit=scan(state.log,week-1);
+  for(var r=state.pastLogs.length-1;r>=0&&!hit;r--){hit=scan(state.pastLogs[r].log,12);if(hit)hit.round=state.pastLogs[r].round;}
+  return hit;
 }
 
-// Zone 2 minutes done this week (Tue/Thu, plus Sat in weeks 1-4)
+// Cardio builds up in round 1; later rounds start at full length
+function zone2Mins(week){return state.round>1?40:Math.min(40,15+week*5);}
+// [work min, easy min, rounds] for Saturdays in weeks 5-12
+const INTERVALS = {5:[4,3,2],6:[1,1,6],7:[3,2,4],8:[2,2,3],9:[1,1,8],10:[4,3,4],11:[2,2,6],12:[1,2,4]};
+function intervalPlan(week){
+  var p=INTERVALS[week];
+  return {work:p[0],rest:p[1],n:p[2]+(state.round>1&&week!==8&&week!==12?1:0),on:(week+state.round)%2?'Bike':'Rower'};
+}
+function cardioMachine(week,day){return ['Incline walk','Bike','Rower'][(week+CARDIO_DAYS.indexOf(day)+state.round-2)%3];}
+function isInterval(week,day){return day==='Sat'&&week>=5&&!state.swap[week+'-Sat'];}
+function toggleSwap(){
+  var k=state.week+'-Sat';
+  state.swap[k]=!state.swap[k];
+  delete state.done[k];
+  saveState();renderAll();
+}
+
+// Zone 2 minutes done this week
 function zone2Tally(week){
-  var days=week>=5?['Tue','Thu']:['Tue','Thu','Sat'];
+  var days=['Tue','Thu'].concat(isInterval(week,'Sat')?[]:['Sat']),each=zone2Mins(week);
   var done=days.filter(function(d){var s=state.done[week+'-'+d];return s&&s['s0'];});
-  var mins=done.length*40,target=days.length*40;
+  var mins=done.length*each,target=days.length*each;
   return '<div class="z2-tally">'+
     '<div class="z2-lbl">Zone 2 this week</div>'+
     '<div class="z2-num">'+mins+'<span> / '+target+' min</span></div>'+
@@ -1158,19 +1381,21 @@ function zone2Tally(week){
 }
 
 function cardioSession(week,day){
-  if(day==='Sat'&&week>=5){
+  if(isInterval(week,day)){
+    var p=intervalPlan(week);
     return {
-      title:'4×4 INTERVALS',label:'4 × 4 MIN HARD',
-      desc:'Bike or rower. Hard but steady: you can only say a few words. 3 min easy between.',
-      rows:[["Easy warm-up","Bike or rower, easy pace","5 min"],["4 rounds: 4 min hard","Hold the same pace each round. If the last round fades, start slower next week.","4 × 4 min"],["3 min easy between rounds","Keep moving, slow pace","3 × 3 min"],["Easy cool-down","Bike, rower or walk","5 min"]],
-      timer:{fmt:'tabata',work:240,rest:180,sets:4}
+      title:'INTERVALS — '+p.n+' × '+p.work+' MIN',
+      desc:'Hard but steady: you can only say a few words. Optional: if Zone 2 still feels hard, swap it.',
+      rows:[["Easy warm-up",p.on+", easy pace","5 min"],[p.on+": "+p.work+" min hard","Same pace every round. If the last one fades, start slower next time.",p.n+" × "+p.work+" min"],["Easy between rounds","Keep moving, slow pace",(p.n-1)+" × "+p.rest+" min"],["Easy cool-down","Slow pace until your breathing settles","5 min"]],
+      timer:{fmt:'tabata',work:p.work*60,rest:p.rest*60,sets:p.n}
     };
   }
+  var m=zone2Mins(week);
   return {
-    title:'ZONE 2',label:'40 MIN ZONE 2',
-    desc:'Incline walk, bike or rower at talking pace: you can speak in full sentences.',
-    rows:[["Incline walk, bike or rower","Talking pace. Nose-breathing pace is a good check.","40 min"]],
-    timer:{fmt:'countdown',mins:40}
+    title:'ZONE 2',
+    desc:'Talking pace: you can speak in full sentences.',
+    rows:[[cardioMachine(week,day),(m<40?"Builds 5 min a week, up to 40. ":"")+"Sore joints? Use the bike or rower.",m+" min"]],
+    timer:{fmt:'countdown',mins:m}
   };
 }
 
@@ -1181,7 +1406,7 @@ function renderWorkout(){
     area.innerHTML='<div class="rest-screen">'+
       '<div class="rest-big">REST DAY</div>'+
       '<div class="rest-msg">Recovery is part of the program. Aim for 8-10k steps, about 190-200 g protein, and sleep.</div>'+
-      '<div style="margin-top:1rem;font-family:Barlow Condensed,sans-serif;font-size:.9rem;letter-spacing:2px;color:var(--accent);text-transform:uppercase">Next training day: Monday</div>'+
+      '<div style="margin-top:1rem;font-family:Barlow Condensed,sans-serif;font-size:.9rem;letter-spacing:2px;color:var(--accent);text-transform:uppercase">Next training day: Monday</div>'+weightCard()+
     '</div>';
     autoConfigTimer({fmt:'fortime'});
     return;
@@ -1194,13 +1419,13 @@ function renderWorkout(){
     autoConfigTimer({fmt:'fortime'});
     return;
   }
-  const ph=getPhase(week),sub=getPhSub(week);
+  const ph=getPhase(week);
   const doneKey=week+'-'+day,doneSt=state.done[doneKey]||{};
   const isLift=LIFT_DAYS.includes(day);
   var rows,boxHtml,title,sideLbl,timerCfg,boxDoneLbl;
 
   if(isLift){
-    const sess=GARAGE[ph][sub][day];
+    const sess=sessionFor(state.round,week,day);
     const logSt=state.log[doneKey]||{};
     rows=[WARMUP].concat(sess.ex);
     title=LIFT_TITLES[day];
@@ -1214,8 +1439,8 @@ function renderWorkout(){
       var logHtml='';
       if(kind){
         var k=name.toLowerCase(),cur=logSt[k]||'',prev=lastLogged(name,week);
-        var ph_=prev?('last '+prev.val):(kind==='band'?'band':'lbs');
-        logHtml='<input class="ex-log" data-name="'+esc(k)+'" data-dkey="'+doneKey+'" value="'+esc(cur)+'" placeholder="'+esc(ph_)+'" inputmode="'+(kind==='band'?'text':'decimal')+'" title="'+(prev?'Week '+prev.week+': '+esc(prev.val):'Log '+(kind==='band'?'band color':'weight'))+'">';
+        var ph_=prev?('last '+prev.val):kind;
+        logHtml='<input class="ex-log" data-name="'+esc(k)+'" data-dkey="'+doneKey+'" value="'+esc(cur)+'" placeholder="'+esc(ph_)+'" inputmode="'+(kind==='band'?'text':'decimal')+'" aria-label="'+esc(name)+': '+({band:'band color',reps:'reps',lbs:'weight in pounds'}[kind])+'" title="'+(prev?(prev.round?'Round '+prev.round+', week ':'Week ')+prev.week+': '+esc(prev.val):'Log '+({band:'band color',reps:'reps',lbs:'weight'}[kind]))+'">';
       }
       return '<div class="ex-row'+(doneSt['s'+i]?' done':'')+'" data-key="s'+i+'" data-dkey="'+doneKey+'">'+
         '<div><div class="ex-name">'+esc(name)+'</div><div class="ex-detail">'+esc(detail)+'</div></div>'+
@@ -1227,14 +1452,14 @@ function renderWorkout(){
     title=c.title;
     sideLbl="Today's Targets";
     boxDoneLbl='';
-    boxHtml={label:'EVERY DAY',desc:'Training day or not.',items:DAILY_TARGETS};
+    boxHtml={label:'EVERY DAY',desc:'Training day or not.',items:dailyTargets()};
     timerCfg=c.timer;
     var listHtml=rows.map(function(ex,i){
       return '<div class="ex-row'+(doneSt['s'+i]?' done':'')+'" data-key="s'+i+'" data-dkey="'+doneKey+'">'+
         '<div><div class="ex-name">'+esc(ex[0])+'</div><div class="ex-detail">'+esc(ex[1])+'</div></div>'+
         '<div class="ex-right"><div class="ex-badge">'+esc(ex[2])+'</div></div></div>';
     }).join('');
-    listHtml='<div class="cardio-intro">'+esc(c.desc)+'</div>'+listHtml+zone2Tally(week);
+    listHtml='<div class="cardio-intro">'+esc(c.desc)+'</div>'+listHtml+(day==='Sat'&&week>=5?'<button type="button" class="swap-btn" onclick="toggleSwap()">'+(isInterval(week,day)?'Swap for '+zone2Mins(week)+' min Zone 2':'Switch back to intervals')+'</button>':'')+zone2Tally(week);
   }
 
   const totalEx=rows.length+(isLift?1:0);
@@ -1252,6 +1477,7 @@ function renderWorkout(){
     '<div class="workout-hdr">'+
       '<div class="wtitle">'+title+'</div>'+
       '<div class="wmeta">'+
+        (state.round>1?'<span class="chip">Round '+state.round+'</span>':'')+
         '<span class="chip ac">'+PHASE_NAMES[ph]+'</span>'+
         (isLift?'<span class="chip">'+effortLabel(week)+'</span>':'')+
       '</div></div>'+
@@ -1262,7 +1488,7 @@ function renderWorkout(){
           '<div class="mc-fmt">'+boxHtml.label+'</div>'+
           '<div class="mc-desc">'+esc(boxHtml.desc)+'</div>'+
           mcItems+
-          (isLift?'<button class="mc-done-btn'+(mcDone?' mc-done-active':'')+'" data-dkey="'+doneKey+'" onclick="toggleMetconDone(this)">'+(mcDone?'✓ DONE':'MARK DONE')+'</button>':'')+
+          (isLift?'<button class="mc-done-btn'+(mcDone?' mc-done-active':'')+'" data-dkey="'+doneKey+'" onclick="toggleMetconDone(this)">'+(mcDone?'✓ DONE':'MARK DONE')+'</button>':weightCard())+
         '</div></div>'+
     '</div>'+
     '<div class="prog-bar">'+
@@ -1292,6 +1518,163 @@ function renderWorkout(){
   });
 
   autoConfigTimer(timerCfg);
+}
+
+// ── BODY WEIGHT TRACKER ──────────────────────────────────────────────────────
+// Stored apart from the program, so a reset or a new round never deletes weigh-ins
+function saveBW(){try{localStorage.setItem('lehocky_bodyweight',JSON.stringify(BW));}catch(e){}}
+function dayNum(str){var p=str.split('-');return Math.round(Date.UTC(+p[0],p[1]-1,+p[2])/864e5);}
+function dayStr(n){return new Date(n*864e5).toISOString().slice(0,10);}
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function niceDay(n){return new Date(n*864e5).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});}
+function bwPoints(){return Object.keys(BW.w).sort().map(function(k){return {d:dayNum(k),v:BW.w[k]};});}
+function bwStart(){var p=bwPoints();return BW.startDate?dayNum(BW.startDate):(p.length?p[0].d:dayNum(todayStr()));}
+function goalOn(d){var t=Math.min(1,Math.max(0,(d-bwStart())/365));return BW.start+(BW.goal-BW.start)*t;}
+// Average of the 7 days ending on day d
+function avgOn(pts,d){var a=pts.filter(function(p){return p.d<=d&&p.d>d-7;});return a.length?a.reduce(function(s,p){return s+p.v;},0)/a.length:null;}
+
+function bwStats(){
+  var pts=bwPoints(),today=dayNum(todayStr());
+  if(!pts.length)return {pts:pts,msg:'Weigh in most mornings, before eating. Judge the weekly average, not a single day.'};
+  var last=pts[pts.length-1].d,avg=avgOn(pts,last),o={pts:pts,avg:avg,last:last,lost:BW.start-avg,vs:goalOn(last)-avg};
+  // Pace: this week's average against the one closest to 3 weeks earlier (2-4 weeks apart)
+  var base=null;
+  pts.forEach(function(p){var g=last-p.d;if(g>=14&&g<=28&&(base===null||Math.abs(g-21)<Math.abs(last-base-21)))base=p.d;});
+  if(base!==null)o.rate=(avgOn(pts,base)-avg)/((last-base)/7);
+  if(today-last>10)o.msg='Last weigh-in was '+(today-last)+' days ago. Log a new one to see where you stand.';
+  else if(avg<=BW.goal)o.msg='You hit '+BW.goal+'. Add back about 100-200 calories a day each week until your weight holds steady.';
+  else if(o.rate===undefined)o.msg='Keep logging. Your pace shows after 2 weeks. Early drops are partly water, so don\'t change anything yet.';
+  else if(o.rate>2.5&&last-bwStart()<28)o.msg='Fast start, partly water. Don\'t change anything yet.';
+  else if(o.rate>2.5)o.msg='Faster than 2.5 lb a week. Eat about 200 more calories a day to protect muscle.';
+  else if(o.rate<0.5)o.msg='Weight is flat. First check that food is being logged fully, then cut 100-200 calories a day or add 2,000 steps.';
+  else if(o.rate<1)o.msg='Losing, but slower than plan. Hold for another week, then cut about 100 calories a day.';
+  else o.msg='Good pace. Don\'t change anything.';
+  return o;
+}
+
+function bwTiles(o){
+  function t(l,v){return '<div class="bw-tile"><span>'+l+'</span><b>'+v+'</b></div>';}
+  if(!o.pts.length)return '<div class="bw-tiles">'+t('Start',BW.start+' lb')+t('Goal',BW.goal+' lb')+'</div>';
+  var ahead=o.vs>=0;
+  return '<div class="bw-tiles">'+t('7-day average',o.avg.toFixed(1)+' lb')+t(o.lost>=0?'Lost':'Gained',Math.abs(o.lost).toFixed(1)+' lb')+
+    t(ahead?'Ahead of plan':'Behind plan',Math.abs(o.vs).toFixed(1)+' lb')+
+    t('Pace',o.rate===undefined?'—':(o.rate>=0?'−':'+')+Math.abs(o.rate).toFixed(1)+' lb/wk')+'</div>';
+}
+
+function bwChart(range){
+  var pts=bwPoints(),s=bwStart(),today=dayNum(todayStr()),W=720,H=300,L=46,R=16,T=16,B=30;
+  var x1=range==='year'?Math.max(s+365,today):Math.max(s+84,today+14),x0=range==='year'?Math.min(s,pts.length?pts[0].d:s):Math.max(Math.min(s,pts.length?pts[0].d:s),x1-84);
+  var vis=pts.filter(function(p){return p.d>=x0;}),ys=vis.map(function(p){return p.v;}).concat([goalOn(x0),goalOn(x1)]);
+  var lo=Math.min.apply(0,ys)-2,hi=Math.max.apply(0,ys)+2,step=[2,5,10,20,50].find(function(k){return (hi-lo)/k<=6;})||100;
+  lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
+  var X=function(d){return L+(d-x0)/(x1-x0)*(W-L-R);},Y=function(v){return T+(hi-v)/(hi-lo)*(H-T-B);};
+  var g='';
+  for(var v=lo;v<=hi;v+=step)g+='<line class="g" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text x="'+(L-8)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>';
+  for(var i=0;i<=4;i++){var d=Math.round(x0+(x1-x0)*i/4);g+='<text x="'+X(d)+'" y="'+(H-8)+'" text-anchor="'+(i===0?'start':i===4?'end':'middle')+'">'+niceDay(d)+'</text>';}
+  var bend=Math.min(Math.max(s,x0),x1),end=Math.min(s+365,x1);
+  g+='<polyline class="goal" points="'+[x0,bend,end,x1].map(function(d){return X(d)+','+Y(goalOn(d));}).join(' ')+'"/>';
+  g+=vis.map(function(p){return '<circle class="raw" cx="'+X(p.d)+'" cy="'+Y(p.v)+'" r="3"/>';}).join('');
+  var line=vis.map(function(p){return X(p.d)+','+Y(avgOn(pts,p.d));});
+  if(line.length){g+='<polyline class="avg" points="'+line.join(' ')+'"/>';var e=line[line.length-1].split(',');g+='<circle class="end" cx="'+e[0]+'" cy="'+e[1]+'" r="5"/>';}
+  g+='<line class="cross" id="bwCross" y1="'+T+'" y2="'+(H-B)+'" x1="0" x2="0" style="display:none"/>';
+  bwChart.hover=vis.map(function(p){return {x:X(p.d),t:niceDay(p.d)+': '+p.v+' lb · average '+avgOn(pts,p.d).toFixed(1)+' · goal '+goalOn(p.d).toFixed(1)};});
+  bwChart.w=W;
+  return '<div class="bw-legend"><span><i class="k-avg"></i>7-day average</span><span><i class="k-raw"></i>Weigh-in</span><span><i class="k-goal"></i>Goal line</span></div>'+
+    '<svg id="bwSvg" class="bw-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Body weight over time against the goal line">'+g+'</svg><div class="bw-tip" id="bwTip" aria-live="polite">'+(vis.length?'Point at the chart for a day\'s numbers.':'Your first weigh-in starts the chart.')+'</div>';
+}
+
+function weightCard(){
+  if(!BW.start)return '<div class="bw-card"><div class="z2-lbl">Body weight</div><div class="bw-msg">Set your start and goal weight once. They stay on this device.</div><button type="button" class="bw-open" onclick="openWeight()">Set weight goal</button></div>';
+  var o=bwStats();
+  return '<div class="bw-card"><div class="z2-lbl">Body weight</div>'+bwTiles(o)+'<div class="bw-msg">'+esc(o.msg)+'</div>'+
+    '<button type="button" class="bw-open" onclick="openWeight()">Log weight</button></div>';
+}
+
+var bwRange='12wk',bwReturn=null;
+function renderWeight(){
+  var el=document.getElementById('weightBody');
+  if(!BW.start){
+    el.innerHTML='<div class="bw-msg">Enter where you are today and where you want to be in a year. Saved on this device only.</div><form class="bw-form" id="bwSetup" novalidate>'+
+      '<label>Today\'s weight (lb)<input type="number" id="bwVal" inputmode="decimal" step="0.1"></label><label>Goal weight (lb)<input type="number" id="bwGoal" inputmode="decimal" step="0.1"></label>'+
+      '<button type="submit" class="bw-open">Save goal</button></form><div class="bw-err" id="bwErr" role="alert"></div>';
+    document.getElementById('bwSetup').addEventListener('submit',function(e){
+      e.preventDefault();
+      var a=parseFloat(document.getElementById('bwVal').value),b=parseFloat(document.getElementById('bwGoal').value);
+      if(!(a>=100&&a<=600&&b>=100&&b<a)){document.getElementById('bwErr').textContent='Enter both weights in pounds. The goal must be lower than today\'s weight.';return;}
+      a=Math.round(a*10)/10;
+      BW.start=a;BW.goal=b;BW.startDate=todayStr();BW.w[BW.startDate]=a;
+      saveBW();renderWeight();renderWorkout();fillGoal();document.getElementById('bwVal').focus();
+    });
+    return;
+  }
+  var o=bwStats();
+  el.innerHTML='<form class="bw-form" id="bwForm"><label>Date<input type="date" id="bwDate" max="'+todayStr()+'" value="'+todayStr()+'"></label>'+
+      '<label>Weight (lb)<input type="number" id="bwVal" inputmode="decimal" step="0.1" min="100" max="600" required placeholder="'+(o.avg?o.avg.toFixed(1):BW.start)+'"></label>'+
+      '<button type="submit" class="bw-open">Save weigh-in</button></form><div class="bw-err" id="bwErr" role="alert"></div>'+
+    bwTiles(o)+'<div class="bw-msg">'+esc(o.msg)+'</div>'+
+    '<div class="bw-range">'+[['12wk','12 weeks'],['year','Full year']].map(function(r){return '<button type="button" data-r="'+r[0]+'" aria-pressed="'+(bwRange===r[0])+'">'+r[1]+'</button>';}).join('')+'</div>'+
+    bwChart(bwRange)+
+    (o.pts.length?'<details class="bw-log"><summary>All weigh-ins ('+o.pts.length+')</summary><table><thead><tr><th>Date</th><th>Weight</th><th>7-day avg</th><th></th></tr></thead><tbody>'+
+      o.pts.slice().reverse().map(function(p){return '<tr><td>'+niceDay(p.d)+'</td><td>'+p.v+'</td><td>'+avgOn(o.pts,p.d).toFixed(1)+'</td><td><button type="button" data-del="'+dayStr(p.d)+'" aria-label="Delete '+niceDay(p.d)+'">Delete</button></td></tr>';}).join('')+'</tbody></table></details>':'');
+  document.getElementById('bwForm').noValidate=true;
+  document.getElementById('bwForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var k=document.getElementById('bwDate').value,v=parseFloat(document.getElementById('bwVal').value),err=document.getElementById('bwErr');
+    if(!k||k>todayStr()){err.textContent='Pick today or an earlier date.';return;}
+    if(!(v>=100&&v<=600)){err.textContent='Enter a weight between 100 and 600 lb.';return;}
+    if(!BW.startDate)BW.startDate=k;
+    BW.w[k]=Math.round(v*10)/10;
+    saveBW();renderWeight();renderWorkout();fillGoal();
+    document.getElementById('bwVal').focus();
+  });
+  el.querySelectorAll('[data-r]').forEach(function(b){b.addEventListener('click',function(){bwRange=b.dataset.r;renderWeight();el.querySelector('[data-r="'+bwRange+'"]').focus();});});
+  el.querySelectorAll('[data-del]').forEach(function(b){b.addEventListener('click',function(){delete BW.w[b.dataset.del];saveBW();renderWeight();renderWorkout();var d=el.querySelector('.bw-log');if(d)d.open=true;});});
+  var svg=document.getElementById('bwSvg');
+  svg.addEventListener('pointermove',function(e){
+    if(!bwChart.hover.length)return;
+    var b=svg.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*bwChart.w;
+    var h=bwChart.hover.reduce(function(a,c){return Math.abs(c.x-x)<Math.abs(a.x-x)?c:a;}),c=document.getElementById('bwCross');
+    c.setAttribute('x1',h.x);c.setAttribute('x2',h.x);c.style.display='';
+    document.getElementById('bwTip').textContent=h.t;
+  });
+  svg.addEventListener('pointerleave',function(){document.getElementById('bwCross').style.display='none';});
+}
+function openWeight(){bwReturn=document.activeElement;renderWeight();document.getElementById('weightModal').classList.add('open');document.getElementById('bwVal').focus();}
+function closeWeight(){document.getElementById('weightModal').classList.remove('open');var b=bwReturn&&bwReturn.isConnected?bwReturn:document.getElementById('weightBtn');b.focus();}
+document.addEventListener('keydown',function(e){
+  var m=document.getElementById('weightModal');
+  if(!m.classList.contains('open'))return;
+  if(e.key==='Escape'){closeWeight();return;}
+  if(e.key!=='Tab')return;
+  var f=Array.prototype.filter.call(m.querySelectorAll('button,input,summary'),function(x){return x.offsetParent;});
+  if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f[f.length-1].focus();}
+  else if(!e.shiftKey&&document.activeElement===f[f.length-1]){e.preventDefault();f[0].focus();}
+});
+
+// Goal settings in the drawer
+function fillGoal(){
+  document.getElementById('goalStart').value=BW.start||'';document.getElementById('goalEnd').value=BW.goal||'';
+  document.getElementById('goalDate').value=BW.startDate||todayStr();document.getElementById('goalKcal').value=BW.kcal;
+}
+function saveGoal(){
+  var a=parseFloat(document.getElementById('goalStart').value),b=parseFloat(document.getElementById('goalEnd').value),
+      d=document.getElementById('goalDate').value,k=parseInt(document.getElementById('goalKcal').value,10),m=document.getElementById('goalMsg');
+  if(!(a>=100&&a<=600&&b>=100&&b<a)||!d||!(k>=1500&&k<=6000)){m.textContent='Check the numbers: the goal must be below the start weight, and calories 1,500 or more.';return;}
+  BW.start=a;BW.goal=b;BW.startDate=d;BW.kcal=k;saveBW();renderWorkout();m.textContent='Saved.';
+}
+
+// ── ROUNDS: repeat the 12 weeks, keeping earlier weights as "last" ───────────
+function archiveLog(){if(Object.keys(state.log).length)state.pastLogs.push({round:state.round,log:state.log});state.log={};}
+function startNextRound(){
+  if(!confirm('Start round '+(state.round+1)+' at week 1? Your logged weights carry over.'))return;
+  archiveLog();
+  var d=new Date();if(d.getDay()===6)d.setDate(d.getDate()+2);if(d.getDay()===0)d.setDate(d.getDate()+1);
+  state.round++;state.done={};state.skipped={};state.swap={};state.week=1;state.weekOverride=false;
+  state.programStart=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  var p=state.programStart.split('-');
+  document.getElementById('startYear').value=p[0];document.getElementById('startMonth').value=p[1];document.getElementById('startDay').value=p[2];
+  document.getElementById('currentStartDisplay').textContent='Round '+state.round+' started.';
+  saveState();renderAll();
 }
 
 function renderRules(){
@@ -1510,6 +1893,9 @@ function init(){
     state.skipped = saved.skipped || {};
     state.done = saved.done || {};
     state.log = saved.log || {};
+    state.pastLogs = saved.pastLogs || [];
+    state.round = saved.round || 1;
+    state.swap = saved.swap || {};
     state.programStart = saved.programStart || null;
     state.weekOverride = saved.weekOverride || false;
     // Recalculate week from start date if set (unless the user manually picked a week)
@@ -1532,6 +1918,7 @@ function init(){
     var disp = document.getElementById('currentStartDisplay');
     if(disp) disp.textContent = 'Current: Week ' + state.week + ' of 12';
   }
+  fillGoal();
   renderAll();
 }
 init();
@@ -1728,8 +2115,8 @@ function programFinished(){
     if(programFinished()){
       var b=document.createElement('div');
       b.className='program-done';
-      b.innerHTML='<div><b>Program complete</b><span>You finished all '+PROGRAM_WEEKS+' weeks. Start a new round from Settings.</span></div>'+
-        '<button type="button" onclick="openSettings()">Settings</button>';
+      b.innerHTML='<div><b>Program complete</b><span>You finished all '+PROGRAM_WEEKS+' weeks. Your weights carry over to the next one.</span></div>'+
+        '<button type="button" onclick="startNextRound()">Start round '+(state.round+1)+'</button>';
       area.insertBefore(b,area.firstChild);
     }
   };
