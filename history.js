@@ -189,10 +189,10 @@ function pick(e){
       '<p>Adding keeps everything from both. Replacing swaps out the '+plural(Object.keys(byDay).length,'day')+' on this device.</p>'+
       '<div class="back-btns"><button type="button" class="plain-btn main" id="addBtn">Add to this device</button><button type="button" class="plain-btn warn" id="repBtn">Replace this device</button></div></div>';
     $('addBtn').onclick=function(){finish(J.mergeWith(pending),'Backup added');};
-    $('repBtn').onclick=function(){if(confirm('Replace everything on this device with the backup?'))finish(J.replaceWith(pending),'Backup loaded');};
+    $('repBtn').onclick=function(){if(confirm(window.Sync&&Sync.on()?'Replace everything with the backup? Your other connected devices change too.':'Replace everything on this device with the backup?'))finish(J.replaceWith(pending),'Backup loaded');};
   });
 }
-function finish(ok,msg){pending=null;if(ok){document.dispatchEvent(new CustomEvent('gym:journal'));refresh();gymToast(msg);}else gymToast("Couldn't load it. Nothing here was changed.",true);}
+function finish(ok,msg){pending=null;if(ok){refresh();gymToast(msg);}else gymToast("Couldn't load it. Nothing here was changed.",true);}
 
 // ── Tabs ──
 var TABS=['days','lifts','moved','backup'];
@@ -227,4 +227,5 @@ var later;document.addEventListener('gym:journal',function(){clearTimeout(later)
 Crest.wax(Crest.header($('crestBtn')),0);
 refresh();
 var h=location.hash.slice(1);show(TABS.indexOf(h)>=0?h:'days');
+window.addEventListener('load',function(){setTimeout(function(){if(/^(moved|calCol)$/.test(document.activeElement.id))document.activeElement.blur();scrollTo(0,0);},0);});
 })();

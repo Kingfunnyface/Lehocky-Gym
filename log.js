@@ -238,7 +238,7 @@ function autoResult(res){
   var k=J.key(PLAN,'result',slot()),old=J.get(k),title=(panel.querySelector('.wtitle')||{}).textContent||'';
   if(PLAN==='garage'||old&&(!old.auto||(res.secs||0)<=(old.secs||0)&&(res.rounds||0)<=(old.rounds||0)))return;
   if(J.put(k,Object.assign({k:'result',p:PLAN,slot:slot(),title:title,sig:signature(),secs:null,rounds:null,miles:null,note:'',auto:1},res))){
-    label();tell('gym:result',{title:title,text:fmtResult(J.get(k))});
+    label();tell('gym:result',{title:title,text:fmtResult(J.get(k))});return true;
   }
 }
 window.Log={plan:PLAN,slot:slot,signature:function(){try{return signature();}catch(e){return '';}},key:function(){return J.key(PLAN,'result',slot());},clock:clock,fmtResult:fmtResult,

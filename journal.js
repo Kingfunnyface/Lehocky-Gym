@@ -203,7 +203,7 @@ function setAll(map){
     Object.keys(had).forEach(function(k){localStorage.setItem(k,had[k]);});
     data=read();return false;
   }
-  data=read();return true;
+  data=read();document.dispatchEvent(new CustomEvent('gym:journal'));return true;
 }
 // Everything in the file replaces what is here
 function replaceWith(b){return keepUndo()&&setAll(b.data);}

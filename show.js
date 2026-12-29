@@ -80,7 +80,7 @@ function Night(cv){
       stars.forEach(function(a){x.globalAlpha=.25+.35*Math.abs(Math.sin(t*.6+a[3]));x.fillStyle='#f5f0e1';x.fillRect(a[0]*W,a[1]*H,a[2],a[2]);});x.globalAlpha=1;
       moon(m,t);
       s=x.createLinearGradient(0,h,0,H);s.addColorStop(0,'#17434a');s.addColorStop(.5,'#0d2a30');s.addColorStop(1,'#071215');x.fillStyle=s;x.fillRect(0,h,W,H-h);
-      var n=fine?34:18,up=Math.max(0,Math.min(1,(self.horizon-(m.y-m.r))/(m.r*2)));
+      var n=fine&&!self.slow?34:18,up=Math.max(0,Math.min(1,(self.horizon-(m.y-m.r))/(m.r*2)));
       for(i=0;i<n;i++){
         var f=i/(n-1),y=h+Math.pow(f,1.7)*(H-h),k=.25+f;
         // long quiet swell
@@ -106,7 +106,7 @@ function Night(cv){
       });
     }
   }
-  function loop(now){raf=requestAnimationFrame(loop);if(now-last<(self.slow?66:30))return;
+  function loop(now){raf=requestAnimationFrame(loop);if(now-last<(self.slow?100:30))return;
     // Too slow for this device: draw smaller, then simpler
     if(!self.slow&&last){took.push(now-last);if(took.length>9){var av=took.reduce(function(a,b){return a+b;},0)/took.length;took=[];if(av>58&&most>560){most=Math.max(560,most*.66);fine=false;size();}}}
     last=now;var t=(now-t0)/1000;if(self.onframe)self.onframe(t);draw(t);}

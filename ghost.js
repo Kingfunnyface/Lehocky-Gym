@@ -121,12 +121,13 @@ wrap('timerTick',function(base,a){
 function finish(){
   var t=elapsed();
   if(!racing()||t<30)return;
-  var res=timerFormat==='amrap'?(mine.length?{rounds:mine.length}:null):{secs:t};
+  var saved=false,res=timerFormat==='amrap'?(mine.length?{rounds:mine.length}:null):{secs:t};
   if(res){
     if(mine.length)res.sp=mine.slice();
     if(timerFormat==='rft')res.rounds=null;
-    L.autoResult(res);
+    saved=L.autoResult(res);
   }
+  if(saved&&(!ghost||over))gymToast('Saved '+(res.secs?clock(res.secs):res.rounds+(res.rounds===1?' round':' rounds'))+'. Tap the result to change it.');
   if(!ghost||over||!res)return;
   over=timerFormat!=='fortime';
   var d=timerFormat==='amrap'?mine.length-ghost.rounds:ghost.secs-t,by=timerFormat==='amrap'?Math.abs(Math.round(d*10)/10)+(Math.abs(d)===1?' round':' rounds'):clock(Math.abs(d)),who=ghost.src==='goal'?'your target':'the ghost',away=window.Sync&&Sync.tvElsewhere();

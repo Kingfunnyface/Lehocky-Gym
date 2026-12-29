@@ -1,5 +1,5 @@
 /* ══ LEHOCKY GYM: every pound moved, and what it adds up to ══
-   Weight × reps from the journal. Reps marked per side or per leg count twice.
+   Weight × reps from the journal. Reps marked per side, per leg or "each" count twice.
    Dumbbells count as the number that was logged. Holds and carries are left out. */
 (function(){
 "use strict";
@@ -24,7 +24,7 @@ var THINGS=[
 function num(v){return typeof v==='number'&&isFinite(v);}
 function pounds(x){
   if(J.unitOf(x)!=='reps')return 0;
-  var sides=/\/\s*(side|leg|arm|hand)/i.test(x.t||'')?2:1;
+  var sides=/\/\s*(side|leg|arm|hand)|\beach\b(?! angle)/i.test(x.t||'')?2:1;
   return (x.s||[]).reduce(function(a,s){return a+(num(s[0])&&num(s[1])?s[0]*s[1]*sides:0);},0);
 }
 function total(day){return J.all('sets').reduce(function(a,x){return a+(!day||x.d===day?pounds(x):0);},0);}
