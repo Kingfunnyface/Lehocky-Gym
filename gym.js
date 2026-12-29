@@ -71,7 +71,7 @@ function spray(cv){
     ps.push({x:W/2+(Math.random()-.5)*W*.18,y:H*.5,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:(1.5+Math.random()*4)*H/1080,l:1.4+Math.random()*1.6,a:0,c:cols[Math.floor(Math.random()*cols.length)]});}}
   (function step(now){
     var dt=Math.min(.05,(now-last)/1000);last=now;
-    if(!fired&&now-t0>1100){fired=true;add(220,1.15);}
+    if(!fired&&now-t0>1100){fired=true;add(window.TV&&TV.on?110:220,1.15);}
     x.clearRect(0,0,W,H);
     ps=ps.filter(function(p){return p.a<p.l;});
     ps.forEach(function(p){p.a+=dt;p.vy+=H*.95*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;x.globalAlpha=Math.max(0,1-p.a/p.l);x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();});
@@ -88,6 +88,7 @@ function readTide(){
   else if(timerFormat==='rft')l=timerRftRounds/timerRftTarget;
   else if(timerFormat==='fortime')l=timerSecs/1200;
   else if(timerTotalSecs)l=(timerTotalSecs-timerSecs)/timerTotalSecs;
+  if(window.Ghost){var gh=Ghost.level();if(gh!==null)l=gh||.0001;}               // a race: the water is the ghost
   // at rest the water sits calm at mid-height; it draws back when the clock starts, then rises
   l=!timerRunning&&l===0?.4:.1+.9*Math.min(1,Math.max(0,l));
   if(l!==level){level=l;panel.style.setProperty('--level',l.toFixed(4));}
@@ -172,7 +173,7 @@ var shownDate=new Date().toDateString(),touched=0;
 ['pointerdown','keydown'].forEach(function(n){document.addEventListener(n,function(){touched=Date.now();},true);});
 function newDay(){
   if(new Date().toDateString()===shownDate||timerRunning||Date.now()-touched<20*60000)return;
-  if(document.querySelector('.sheet-wrap,.stage,.settings-drawer.open,.weight-modal.open'))return;
+  if(document.querySelector('.sheet-wrap,.stage:not(.idle),.settings-drawer.open,.weight-modal.open'))return;
   shownDate=new Date().toDateString();
   if(state.programStart&&!state.weekOverride)state.week=getWeekFromStart(state.programStart);
   state.day=getToday();choice=null;saveState();renderAll();

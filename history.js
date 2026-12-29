@@ -192,17 +192,28 @@ function pick(e){
     $('repBtn').onclick=function(){if(confirm('Replace everything on this device with the backup?'))finish(J.replaceWith(pending),'Backup loaded');};
   });
 }
-function finish(ok,msg){if(ok){refresh();gymToast(msg);}else gymToast("Couldn't load it. Nothing here was changed.",true);}
+function finish(ok,msg){pending=null;if(ok){document.dispatchEvent(new CustomEvent('gym:journal'));refresh();gymToast(msg);}else gymToast("Couldn't load it. Nothing here was changed.",true);}
 
 // ── Tabs ──
-var TABS=['days','lifts','backup'];
+var TABS=['days','lifts','moved','backup'];
+// ── The wall: everything lifted so far, standing at the water's edge ──
+function drawWall(){
+  var w=Moved.wall(),n=Moved.next(w.total),i=Moved.things.indexOf(n);if(i<0)i=Moved.things.length;
+  var prev=i?Moved.things[i-1].lb:0,p=n?(w.total-prev)/(n.lb-prev):1,year=0,y=today.slice(0,4);
+  J.all('sets').forEach(function(x){if(x.d.slice(0,4)===y)year+=Moved.pounds(x);});
+  $('moved').innerHTML='<div class="wall-top"><h2>'+Moved.lb(w.total)+' moved</h2><p class="hist-sum">'+(w.total?(Math.round(year)!==Math.round(w.total)?'<b>'+Moved.lb(year)+'</b> of it this year. ':'')+(n?'<b>'+Moved.lb(n.lb-w.total)+'</b> to go until '+esc(n.phrase)+'.':'Every one of them. Nothing left to pass.'):'Log your sets and every pound counts: weight times reps. Pass one of these and it joins the wall.')+'</p></div><ol class="wall-row">'+
+    Moved.things.map(function(t,k){
+      var got=k<i;
+      return '<li class="'+(got?'got':k===i?'next':'later')+'" style="--p:'+(k===i?Math.max(.04,p).toFixed(3):0)+'"><div class="w-art"><img alt="" src="art/'+t.key+'.svg">'+(k===i?'<img alt="" class="w-fill" src="art/'+t.key+'.svg">':'')+'</div><b>'+esc(t.name)+'</b><span>'+(got?nice(w.dates[k]):Moved.lb(t.lb))+'</span></li>';
+    }).join('')+'</ol>';
+}
 function show(id,focus){
   TABS.forEach(function(t){var on=t===id;$(t).hidden=!on;$('tab-'+t).setAttribute('aria-selected',on);$('tab-'+t).tabIndex=on?0:-1;if(on&&focus)$('tab-'+t).focus();});
   if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);
 }
 TABS.forEach(function(t,i){
   $('tab-'+t).addEventListener('click',function(){show(t);});
-  $('tab-'+t).addEventListener('keydown',function(e){var d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d)show(TABS[(i+d+3)%3],true);});
+  $('tab-'+t).addEventListener('keydown',function(e){var d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d)show(TABS[(i+d+TABS.length)%TABS.length],true);});
 });
 window.addEventListener('hashchange',function(){var h=location.hash.slice(1);if(TABS.indexOf(h)>=0)show(h);});
 
@@ -210,8 +221,9 @@ function refresh(){
   gather();
   var w=weighIns(),all=Object.keys(byDay).concat(Object.keys(w)).sort();
   if(!picked||(!byDay[picked]&&!w[picked]))picked=all[all.length-1]||null;
-  drawCal();drawDay();drawLifts();drawBackup();
+  drawCal();drawDay();drawLifts();drawWall();drawBackup();
 }
+var later;document.addEventListener('gym:journal',function(){clearTimeout(later);later=setTimeout(function(){if(!pending)refresh();},400);});   // a set just came in from another device
 Crest.wax(Crest.header($('crestBtn')),0);
 refresh();
 var h=location.hash.slice(1);show(TABS.indexOf(h)>=0?h:'days');

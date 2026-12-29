@@ -1,0 +1,371 @@
+/* ══ LEHOCKY GYM: phone and TV together. Every device shares one history, and the phone drives the TV ══
+   Uses a Firebase Realtime Database over plain web requests. Everything is locked (AES-GCM) on the device
+   before it is sent, with a key that only travels in the QR code, so the database holds no readable data. */
+(function(){
+"use strict";
+/* The gym's database address, once there is one: 'my-gym-default-rtdb.firebaseio.com'. It isn't a secret.
+   With it filled in, the TV shows its QR code without anyone typing. */
+var DB='';
+var J=window.Journal,CFG='lehocky_sync',ST='lehocky_sync_state',subtle=window.crypto&&crypto.subtle,te=new TextEncoder(),td=new TextDecoder();
+function load(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
+function store(k,v){try{if(v)localStorage.setItem(k,JSON.stringify(v));else localStorage.removeItem(k);return true;}catch(e){return false;}}
+var cfg=load(CFG),st=load(ST),key=null,macKey=null,room='',offset=(cfg&&cfg.off)||0,status=cfg?'connecting':'off',tvSeen=null,streams=[],retry=0,ready=false;
+var isTV=function(){return !!(window.TV&&TV.on);},plan=function(){return window.Log&&Log.plan;};
+function now(){return Date.now()+offset;}
+function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function setStatus(s){if(status===s)return;status=s;document.dispatchEvent(new CustomEvent('gym:sync'));}
+
+// ── Address and keys ──
+function address(text){
+  var s=String(text||'').trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
+  if(/^(localhost|127\.0\.0\.1):\d+$/.test(s))return /^(localhost|127\.0\.0\.1)$/.test(location.hostname)?s:'';       // the simulator, for tests
+  if(/^[a-z0-9][a-z0-9-]{3,60}$/.test(s))s+=(/-default-rtdb$/.test(s)?'':'-default-rtdb')+'.firebaseio.com';
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/.test(s)?s:'';
+}
+function url(path,q){
+  var local=/^(localhost|127)/.test(cfg.db),a=[];
+  if(local)a.push('ns=gym');if(q)a.push(q);
+  return (local?'http://':'https://')+cfg.db+'/'+path+'.json'+(a.length?'?'+a.join('&'):'');
+}
+function hex(b){return [].map.call(new Uint8Array(b),function(x){return (x<16?'0':'')+x.toString(16);}).join('');}
+function b64(b){var s='',u=new Uint8Array(b);for(var i=0;i<u.length;i+=4096)s+=String.fromCharCode.apply(null,u.subarray(i,i+4096));return btoa(s);}
+function unb64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+function newSecret(){return b64(crypto.getRandomValues(new Uint8Array(32))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');}
+function sha(s){return subtle.digest('SHA-256',te.encode(s));}
+function keys(secret){
+  return Promise.all([sha('lehocky room '+secret),sha('lehocky key '+secret),sha('lehocky names '+secret)]).then(function(h){
+    room=hex(h[0]);
+    return Promise.all([subtle.importKey('raw',h[1],'AES-GCM',false,['encrypt','decrypt']),subtle.importKey('raw',h[2],{name:'HMAC',hash:'SHA-256'},false,['sign'])]);
+  }).then(function(k){key=k[0];macKey=k[1];});
+}
+function lock(o){
+  var iv=crypto.getRandomValues(new Uint8Array(12));
+  return subtle.encrypt({name:'AES-GCM',iv:iv},key,te.encode(JSON.stringify(o))).then(function(c){
+    var u=new Uint8Array(12+c.byteLength);u.set(iv);u.set(new Uint8Array(c),12);return b64(u);
+  });
+}
+function open(c){
+  try{var u=unb64(c);}catch(e){return Promise.resolve(null);}
+  return subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},key,u.subarray(12)).then(function(b){return JSON.parse(td.decode(b));}).catch(function(){return null;});
+}
+function idOf(path){return subtle.sign('HMAC',macKey,te.encode(path)).then(function(h){return hex(h).slice(0,40);});}
+function call(method,path,body,q){
+  var c=window.AbortController&&new AbortController(),t=c&&setTimeout(function(){c.abort();},20000);
+  return fetch(url(path,q),{method:method,body:body===undefined?undefined:JSON.stringify(body),signal:c?c.signal:undefined,credentials:'omit',referrerPolicy:'no-referrer'}).then(function(r){
+    clearTimeout(t);
+    if(r.status===401||r.status===403){var e=new Error('denied');e.denied=true;throw e;}
+    if(!r.ok)throw new Error('http '+r.status);
+    return r.status===204?null:r.json();
+  });
+}
+var STAMP={'.sv':'timestamp'};
+
+// ── What is shared: each saved thing becomes its own small item ──
+var PLANS={lehocky_garage_state:'garage',lehocky_state:'lifting',lehocky_hyrox:'hyrox'},STORES=['lehocky_journal','lehocky_garage_state','lehocky_state','lehocky_hyrox','lehocky_bodyweight','lehocky_family','lehocky_goals'];
+var DEEP={lehocky_journal:{e:1,runs:1,from:0,v:0},lehocky_bodyweight:{w:1},lehocky_family:{n:1,d:2}},PLANDEEP={done:2,skipped:1,swap:1,log:0,pastLogs:0,day:0,notesOpen:0};
+function rule(s,f,o){
+  var d=PLANS[s]?PLANDEEP:DEEP[s]||{};
+  if(PLANS[s]&&o.programStart&&(f==='week'||f==='weekOverride'))return 0;      // the calendar decides; looking ahead on the phone doesn't move the TV
+  return d[f]===undefined?-1:d[f];                                              // 0 leave out, -1 whole, 1 or 2 levels deep
+}
+function flatten(){
+  var out={};
+  STORES.forEach(function(s){
+    var o=load(s);if(!o||typeof o!=='object')return;
+    Object.keys(o).forEach(function(f){
+      var d=rule(s,f,o);if(d===0||o[f]===undefined)return;
+      (function walk(v,p,d){
+        if(d>0&&v&&typeof v==='object'&&!Array.isArray(v)){Object.keys(v).forEach(function(k){walk(v[k],p.concat(k),d-1);});return;}
+        out[JSON.stringify(p)]=JSON.stringify(v);
+      })(o[f],[s,f],d);
+    });
+  });
+  return out;
+}
+function hash(s){for(var a=0xdeadbeef,b=0x41c6ce57,i=0,c;i<s.length;i++){c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);}return ((a^a>>>16)>>>0).toString(36)+((b^b>>>13)>>>0).toString(36);}
+// Put values from another device into this one's storage, and into the page that is open
+function apply(list){
+  var touched={};
+  list.forEach(function(x){
+    var p;try{p=JSON.parse(x.p);}catch(e){return;}
+    if(!Array.isArray(p)||p.length<2||STORES.indexOf(p[0])<0||p.some(function(k){return typeof k!=='string'||k==='__proto__';}))return;
+    var o=touched[p[0]]=touched[p[0]]||load(p[0])||(p[0]==='lehocky_journal'?{v:1,e:{},runs:{},from:{}}:{}),q=o;
+    for(var i=1;i<p.length-1;i++)q=q[p[i]]=q[p[i]]&&typeof q[p[i]]==='object'?q[p[i]]:{};
+    if(x.v===undefined)delete q[p[p.length-1]];else q[p[p.length-1]]=x.v;
+  });
+  var names=Object.keys(touched);if(!names.length)return;
+  names.forEach(function(s){
+    if(s==='lehocky_journal'){var t=touched[s];J.sync(function(d){d.e=t.e||{};d.runs=t.runs||{};});return;}
+    store(s,touched[s]);
+    if(PLANS[s]&&PLANS[s]===plan()){
+      Object.keys(touched[s]).forEach(function(f){if(f!=='day')state[f]=touched[s][f];});
+      if(state.programStart&&!state.weekOverride)state.week=getWeekFromStart(state.programStart);
+      if(document.querySelector('.sheet-wrap'))late=true;else renderAll();
+    }
+    if(s==='lehocky_family')document.dispatchEvent(new CustomEvent('gym:family'));
+  });
+}
+var late=false;setInterval(function(){if(late&&!document.querySelector('.sheet-wrap')){late=false;renderAll();}},700);
+
+// ── Send what changed here ──
+function save(){store(ST,st);}
+function scan(){
+  if(!ready)return;
+  var f=flatten(),n=0;
+  Object.keys(f).forEach(function(p){var h=hash(f[p]),s=st.s[p];if(!s||s[0]!==h){st.s[p]=[h,now()];st.o[p]=1;n++;}});
+  Object.keys(st.s).forEach(function(p){if(!(p in f)&&st.s[p][0]!==''){st.s[p]=['',now()];st.o[p]=1;n++;}});
+  if(n)save();
+  flush();
+}
+var busy=false;
+function flush(){
+  var list=Object.keys(st.o).slice(0,60);
+  if(!ready||busy||!list.length)return Promise.resolve();
+  busy=true;
+  var f=flatten(),sent={},body={};
+  return Promise.all(list.map(function(p){
+    var a=st.s[p]?st.s[p][1]:now(),o={p:p,a:a};if(p in f)o.v=JSON.parse(f[p]);
+    sent[p]=a;
+    return Promise.all([idOf(p),lock(o)]).then(function(r){body[r[0]]={t:STAMP,c:r[1]};});
+  })).then(function(){return call('PATCH','rooms/'+room+'/items',body,'print=silent');}).then(function(){
+    list.forEach(function(p){if(st.s[p]&&st.s[p][1]===sent[p])delete st.o[p];});
+    save();busy=false;setStatus('on');
+    if(Object.keys(st.o).length)return flush();
+    document.dispatchEvent(new CustomEvent('gym:sync'));
+  },function(e){busy=false;fail(e);});
+}
+// ── Take in what changed elsewhere: the newest edit wins ──
+function take(items){
+  if(!items||typeof items!=='object')return Promise.resolve(0);
+  var ids=Object.keys(items).filter(function(i){return items[i]&&items[i].c;});
+  return Promise.all(ids.map(function(i){return open(items[i].c).then(function(x){return x&&typeof x.p==='string'?{x:x,t:items[i].t}:null;});})).then(function(all){
+    var fresh=[];
+    all.forEach(function(r){
+      if(!r)return;
+      if(r.t>st.last)st.last=r.t;
+      var s=st.s[r.x.p];if(s&&s[1]>=r.x.a)return;
+      st.s[r.x.p]=[r.x.v===undefined?'':hash(JSON.stringify(r.x.v)),r.x.a];delete st.o[r.x.p];fresh.push(r.x);
+    });
+    if(fresh.length)apply(fresh);
+    if(all.length)save();
+    return fresh.length;
+  });
+}
+
+// ── Streams ──
+function listen(path,q,fn){
+  var es=new EventSource(url(path,q));streams.push(es);
+  function on(e){var d=null;try{d=JSON.parse(e.data);}catch(x){return;}if(d)fn(d,e.type);}
+  es.addEventListener('put',on);es.addEventListener('patch',on);
+  es.addEventListener('cancel',function(){fail({denied:true});});
+  es.onopen=function(){retry=0;setStatus('on');};
+  es.onerror=function(){if(streams.indexOf(es)>=0)again();};
+}
+function stop(){streams.forEach(function(s){s.close();});streams=[];}
+var againTimer=0;
+function again(){
+  stop();if(!cfg||againTimer)return;
+  if(status!=='denied')setStatus('offline');
+  againTimer=setTimeout(function(){againTimer=0;connect();},Math.min(60000,2000*Math.pow(2,retry++)));
+}
+function fail(e){if(e&&e.denied){stop();setStatus('denied');}else if(status!=='denied')again();}
+function connect(){
+  if(!cfg||!subtle)return;
+  stop();
+  (key?Promise.resolve():keys(cfg.k)).then(hello).then(function(){
+    st=st||{last:0,s:{},o:{}};ready=true;
+    return call('GET','rooms/'+room+'/items',undefined,'orderBy=%22t%22&startAt='+(st.last+1));
+  }).then(take).then(function(){
+    scan();
+    listen('rooms/'+room+'/items','orderBy=%22t%22&startAt='+(st.last+1),function(d,type){
+      var p=d.path.split('/').filter(Boolean),m={};
+      if(!p.length)m=d.data;else if(p.length===1)m[p[0]]=d.data;else{call('GET','rooms/'+room+'/items/'+p[0]).then(function(v){m[p[0]]=v;return take(m);}).catch(function(){});return;}
+      take(m);
+    });
+    listen('rooms/'+room+'/live','',function(d){
+      var p=d.path.split('/').filter(Boolean),m={};
+      if(!p.length)m=d.data||{};else if(p.length===1)m[p[0]]=d.data;else return;
+      Object.keys(m).forEach(function(k){if(m[k]&&m[k].c)open(m[k].c).then(function(x){if(x)hear(k,x,m[k].t);});});
+    });
+    lastTV='';setStatus('on');
+  }).catch(fail);
+}
+// Says this device is here, and learns how far off its clock is
+function hello(){
+  var a=Date.now();
+  return lock({n:isTV()?'TV':/iPhone|Android.*Mobile/.test(navigator.userAgent)?'Phone':/iPad|Android/.test(navigator.userAgent)?'Tablet':'Computer',tv:isTV()}).then(function(c){return call('PUT','rooms/'+room+'/dev/'+cfg.id,{t:STAMP,c:c});}).then(function(r){
+    if(r&&r.t){offset=Math.round(r.t-(a+Date.now())/2);if(cfg){cfg.off=offset;store(CFG,cfg);}}
+  });
+}
+setInterval(function(){if(ready&&cfg&&!document.hidden&&status==='on')hello().catch(fail);},120000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&cfg&&key&&status!=='denied'){clearTimeout(againTimer);againTimer=0;retry=0;connect();}});
+window.addEventListener('online',function(){if(cfg){clearTimeout(againTimer);againTimer=0;retry=0;connect();}});
+var soon;function changed(){clearTimeout(soon);soon=setTimeout(scan,250);}
+document.addEventListener('gym:journal',changed);document.addEventListener('gym:family',changed);
+if(window.saveState){var baseSave=window.saveState;window.saveState=function(){baseSave.apply(this,arguments);changed();};}
+setInterval(function(){if(status==='on')scan();},6000);
+
+// ── The TV tells everyone what is on it. Phones run their own clock from that ──
+var lastTV='',lastAt=0,base=null;
+function clockOf(x){return x.run?(x.down?Math.max(0,x.secs-(now()-x.at)/1000):x.secs+(now()-x.at)/1000):x.secs;}
+function tellTV(){
+  if(!ready||status!=='on'||!isTV())return;
+  var x={plan:plan()||'',on:1};
+  if(plan()){
+    var pt=document.querySelector('#workoutPanel .wtitle');
+    x.title=pt?pt.textContent:'Rest day';x.week=state.week;x.day=state.day;
+    x.run=!!timerRunning;x.down=timerDir==='down';x.badge=document.getElementById('timerFormatBadge').textContent;x.sub=document.getElementById('timerSub').textContent;
+    x.rounds=timerFormat==='rft'||timerFormat==='amrap'?(parseInt(document.getElementById('roundsCount').textContent,10)||0):null;
+    x.start=Start.ready();x.going=Start.running();x.face=/\d/.test(document.getElementById('timerBig').textContent)?'':document.getElementById('timerBig').textContent;
+  }
+  x.sound=Show.soundReady();x.show=Show.busy();
+  if(x.sub&&/\d/.test(x.sub)&&timerRunning&&/left|next/i.test(x.sub))x.sub='';
+  var sig=JSON.stringify(x),secs=plan()?timerSecs:0,off=base&&Math.abs(clockOf(base)-secs)>2.2;
+  if(sig===lastTV&&!off&&Date.now()-lastAt<45000)return;
+  if(Date.now()-lastAt<250)return;
+  lastTV=sig;lastAt=Date.now();x.secs=secs;x.at=now();base=x;
+  lock(x).then(function(c){return call('PUT','rooms/'+room+'/live/tv',{t:STAMP,c:c});}).catch(fail);
+}
+setInterval(tellTV,300);
+window.addEventListener('pagehide',function(){if(ready&&isTV()&&navigator.sendBeacon)lastTV='';});
+function put(where,x){
+  if(!ready)return Promise.reject(new Error('off'));
+  x.id=Math.random().toString(36).slice(2);
+  return lock(x).then(function(c){return call('PUT','rooms/'+room+'/live/'+where,{t:STAMP,c:c});});
+}
+function send(x){return put('cmd',x).catch(function(){toast("The TV didn't get that. Check the internet and try again.",true);});}
+function toast(t,bad){if(window.gymToast)gymToast(t,bad);}
+function tvThere(){return !!tvSeen&&now()-tvSeen.t<110000;}
+
+// Commands already carried out, remembered across pages: switching plans loads a new page, which sees the last command again
+var heard=[];try{heard=JSON.parse(sessionStorage.getItem('lehocky_heard'))||[];}catch(e){}
+function hear(kind,x,t){
+  if(kind==='tv'){tvSeen={t:t,x:x};document.dispatchEvent(new CustomEvent('gym:tv'));pill();return;}
+  if(!isTV()||heard.indexOf(x.id)>=0||now()-t>12000)return;
+  heard=heard.concat(x.id).slice(-30);try{sessionStorage.setItem('lehocky_heard',JSON.stringify(heard));}catch(e){}
+  if(window.Start&&Start.poke)Start.poke();
+  if(kind==='flash')flash(x);
+  if(kind==='cmd')obey(x);
+}
+function text(v,n){return typeof v==='string'?v.slice(0,n):'';}
+function flash(x){
+  var night=document.querySelector('.stage.idle');if(night)Show.stop();
+  Show.banner({best:!!x.best,small:x.best==='heaviest'?'Heaviest yet: '+text(x.name,60):x.best?'New best: '+text(x.name,60):text(x.name,60),big:text(x.text,40),sound:x.best?'record':'',say:x.best?[x.best==='heaviest'?'heaviest':'pr']:null});
+}
+var FILES={lifting:'index.html',hyrox:'hyrox.html',garage:'garage.html'};
+function obey(x){
+  var d=/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/.test(x.d)?x.d:'';
+  if(x.do==='night'){if(plan()&&!Show.busy())Start.night();return;}
+  if(document.querySelector('.stage')){if(Show.busy())Show.stop();else document.querySelector('.stage').click();if(x.do==='skip')return;}
+  if(x.do==='plan'&&x.p===plan())return;
+  if(x.do==='plan'||x.do==='begin'&&x.p!==plan()){if(FILES[x.p])location.href=FILES[x.p]+(x.do==='begin'&&d?'#go-'+d:'');return;}
+  if(!plan())return;
+  if(x.do==='begin'){if(d&&state.day!==d){state.day=d;renderAll();}setTimeout(Start.begin,200);}
+  else if(x.do==='end')Start.end();
+  else if(x.do==='start'){if(!timerRunning)timerStart();}
+  else if(x.do==='pause'){if(timerRunning){if(timerFormat==='fortime')timerStop();else timerPause();}}
+  else if(x.do==='reset')timerReset();
+  else if(x.do==='round')addRound();
+  else if(x.do==='rest'){var b=document.querySelector('[data-rest="'+Number(x.n)+'"]');if(b)b.click();}
+  else if(x.do==='day'&&d){state.day=d;if(window.saveState)saveState();renderAll();}
+}
+
+// ── Logging on the phone lights up the TV ──
+document.addEventListener('gym:set',function(e){if(!isTV()&&tvThere())put('flash',{name:e.detail.name,text:e.detail.text,best:e.detail.best||''}).catch(function(){});});
+document.addEventListener('gym:result',function(e){if(!isTV()&&tvThere())put('flash',{name:e.detail.title,text:e.detail.text,best:e.detail.best?'pr':''}).catch(function(){});});
+
+// ── The remote, on the phone ──
+var knob=null;
+function pill(){
+  if(!plan()||isTV())return;
+  if(!knob){knob=document.createElement('button');knob.type='button';knob.className='tv-pill';knob.textContent='TV remote';knob.addEventListener('click',remote);document.body.appendChild(knob);}
+  knob.hidden=!tvThere();
+}
+setInterval(pill,5000);
+function remote(){
+  var box=Log.openSheet('TV remote','<div class="sheet-top"><div><h2>TV remote</h2><p class="sheet-goal" id="rmWhat"></p></div><button type="button" class="sheet-x">Close</button></div>'+
+    '<div class="rm-clock"><span id="rmBadge"></span><b id="rmTime"></b><span id="rmSub"></span></div>'+
+    '<div class="rm-row"><button type="button" class="go" id="rmGo"></button><button type="button" id="rmRound">Round done</button><button type="button" data-do="reset">Reset</button></div>'+
+    '<h3>Rest</h3><div class="rm-row">'+[].map.call(document.querySelectorAll('[data-rest]'),function(b){return '<button type="button" data-n="'+b.dataset.rest+'">'+b.textContent+'</button>';}).join('')+'</div>'+
+    '<h3>Day</h3><div class="rm-row rm-days">'+J.DAYS.map(function(d){return '<button type="button" data-d="'+d+'">'+d+'</button>';}).join('')+'</div>'+
+    '<h3>Plan</h3><div class="rm-row">'+[['lifting','Lifting'],['hyrox','HYROX'],['garage','Garage']].map(function(p){return '<button type="button" data-p="'+p[0]+'">'+p[1]+'</button>';}).join('')+'</div>'+
+    '<div class="rm-row"><button type="button" id="rmWork"></button><button type="button" data-do="night">Night screen</button></div><p class="rm-note" id="rmNote"></p>');
+  var $=function(id){return box.querySelector('#'+id);};
+  function set(el,t){if(el.textContent!==t)el.textContent=t;}
+  function draw(){
+    if(!box.isConnected){clearInterval(tick);return;}
+    var x=tvSeen&&tvSeen.x||{},s=clockOf(x),there=tvThere();
+    if(x.run&&!x.down)s=Math.floor(s);else s=Math.ceil(s);
+    set($('rmWhat'),!there?'The TV isn\'t answering. Is the gym open on it?':x.plan?(J.PLANS[x.plan]||'')+', week '+x.week+', '+x.title:'The TV is on another page. Pick a plan below.');
+    set($('rmBadge'),x.badge||'');set($('rmTime'),x.face||(x.plan?fmtTime(s||0):'0:00'));set($('rmSub'),x.sub||'');
+    set($('rmGo'),x.show?'Skip':x.run?'Pause':'Start');$('rmRound').hidden=x.rounds===null||x.rounds===undefined;
+    set($('rmRound'),'Round done'+(x.rounds?' ('+x.rounds+')':''));
+    set($('rmWork'),x.start?'Start workout':'End workout');
+    box.querySelectorAll('[data-d]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.d===x.day);});
+    box.querySelectorAll('[data-p]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.p===x.plan);});
+    set($('rmNote'),there&&!x.sound?'The TV is silent until you press the middle button on its own remote once.':'');
+  }
+  var tick=setInterval(draw,200);draw();
+  box.addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b||b.classList.contains('sheet-x'))return;
+    var x=tvSeen&&tvSeen.x||{},d=b.dataset;
+    if(navigator.vibrate)navigator.vibrate(12);
+    if(d.do)send({do:d.do});else if(d.n)send({do:'rest',n:+d.n});else if(d.d)send({do:'day',d:d.d});else if(d.p)send({do:'plan',p:d.p});
+    else if(b.id==='rmGo')send({do:x.show?'skip':x.run?'pause':'start'});
+    else if(b.id==='rmRound')send({do:'round'});
+    else if(b.id==='rmWork')send(x.start?{do:'begin',p:x.plan,d:x.day}:{do:'end'});
+  });
+}
+
+// ── Joining ──
+function begin(db,secret){cfg={db:db,k:secret,id:Math.random().toString(36).slice(2,12)};key=null;ready=false;return keys(secret);}
+function drop(){stop();cfg=null;key=null;ready=false;st=null;tvSeen=null;store(CFG,null);store(ST,null);setStatus('off');pill();}
+// The first device: claims the database, then sends everything it has
+function create(text){
+  var db=address(text||DB);
+  if(!db)return Promise.reject(new Error('address'));
+  return begin(db,newSecret()).then(function(){return call('PUT','owner',room);}).then(function(){
+    st={last:0,s:{},o:{}};store(CFG,cfg);save();ready=true;setStatus('connecting');connect();
+  }).catch(function(e){drop();throw e.denied?new Error('taken'):e;});
+}
+/* Every other device. Both histories are kept. For the place in each plan, either the gym's or this one's is used */
+function join(link,mine){
+  var m=parse(link);if(!m)return Promise.reject(new Error('link'));
+  var got;
+  return begin(m.db,m.k).then(function(){return call('GET','rooms/'+room+'/items');}).then(function(items){
+    return Promise.all(Object.keys(items||{}).map(function(i){return open(items[i].c).then(function(x){return x&&{x:x,t:items[i].t};});}));
+  }).then(function(all){
+    got=all.filter(Boolean);
+    st={last:0,s:{},o:{}};
+    var here=flatten(),use=[],planned=function(p){var a=JSON.parse(p);return !!PLANS[a[0]]||a[0]==='lehocky_journal'&&a[1]==='runs';};
+    var theirs=got.some(function(r){return planned(r.x.p);}),clear=[];
+    if(theirs&&!mine)Object.keys(here).forEach(function(p){if(planned(p))clear.push({p:p});});
+    got.forEach(function(r){
+      var x=r.x,j=x.p in here?here[x.p]:null;if(r.t>st.last)st.last=r.t;
+      var ours=j!==null&&(planned(x.p)?mine:x.v===undefined||JSON.parse(x.p)[1]==='e'&&(JSON.parse(j).at||0)>((x.v||{}).at||0));
+      if(planned(x.p)&&mine&&j===null&&x.v!==undefined){st.s[x.p]=[hash(JSON.stringify(x.v)),x.a];return;}      // gone here, so it goes everywhere
+      st.s[x.p]=[x.v===undefined?'':hash(JSON.stringify(x.v)),x.a];
+      if(!ours)use.push(x);
+    });
+    if(window.Moved)Moved.quiet();
+    apply(clear.concat(use));
+    store(CFG,cfg);save();ready=true;setStatus('connecting');connect();
+    return got.length;
+  }).catch(function(e){if(!ready)drop();throw e.denied?new Error('refused'):e;});
+}
+function parse(link){
+  var m=/[#&]k=([\w-]{43})(?:&d=([\w.:-]+))?/.exec(String(link||'')),db=m&&address(m[2]||DB);
+  return m&&db?{k:m[1],db:db}:null;
+}
+function link(){return cfg?location.origin+location.pathname.replace(/[^/]*$/,'')+'connect.html#k='+cfg.k+'&d='+cfg.db:'';}
+function devices(){
+  return call('GET','rooms/'+room+'/dev').then(function(d){
+    return Promise.all(Object.keys(d||{}).map(function(i){return open(d[i].c).then(function(x){return x&&{name:x.n,tv:x.tv,me:i===cfg.id,ago:Math.max(0,now()-d[i].t)};});}));
+  }).then(function(l){return l.filter(Boolean).sort(function(a,b){return a.ago-b.ago;});});
+}
+function erase(){return call('DELETE','rooms/'+room,undefined,'').then(drop);}
+window.Sync={on:function(){return !!cfg;},status:function(){return status;},address:address,preset:function(){return !!address(DB);},create:create,join:join,leave:drop,erase:erase,parse:parse,link:link,devices:devices,send:send,
+  tvElsewhere:function(){return !!cfg&&!isTV()&&tvThere();},works:function(){return !!subtle;},wait:wait,pending:function(){return st?Object.keys(st.o).length:0;}};
+// The connect page decides for itself when it was opened with a code
+if(cfg)connect();
+})();

@@ -12,7 +12,7 @@ function crestSVG(cls){
 }
 function wax(svg,pct){svg.style.setProperty('--wax',Math.pow(pct/100,1.3).toFixed(3));svg.classList.toggle('full',pct>=100);}
 // Small screens get the mark alone: shield, moon and water. The lettering can't be read that small.
-var tiny=window.matchMedia('(max-width:820px),(max-height:520px)');
+var tiny=window.matchMedia('(max-width:820px),(max-height:520px) and (max-width:959px)');
 function headerCrest(btn){
   var svg=crestSVG('head');btn.appendChild(svg);
   function fit(){svg.classList.toggle('mark',tiny.matches);svg.setAttribute('viewBox',tiny.matches?'270 205 720 720':'70 50 1120 1140');}

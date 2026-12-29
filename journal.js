@@ -33,7 +33,7 @@ function write(){
   catch(e){if(window.gymToast)gymToast("Couldn't save. This browser's storage is full or turned off.",true);return false;}
 }
 // Another tab may have written since: always change the latest copy
-function change(fn){data=read();fn(data);return write();}
+function change(fn){data=read();fn(data);var ok=write();document.dispatchEvent(new CustomEvent('gym:journal'));return ok;}
 
 // ── Keys: each time a program starts over it gets a new run, so week 1 never overwrites week 1 ──
 function run(plan){
@@ -163,14 +163,14 @@ function bringIn(){
 }
 
 // ── Backup ──
-var SKIP={lehocky_opening:1,lehocky_undo:1,lehocky_backup_at:1,lehocky_weather:1};
+var SKIP={lehocky_opening:1,lehocky_undo:1,lehocky_backup_at:1,lehocky_weather:1,lehocky_device:1,lehocky_sync:1,lehocky_sync_state:1,lehocky_started:1};
 function snapshot(){
   var out={};
   for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^lehocky_/.test(k)&&!SKIP[k])out[k]=localStorage.getItem(k);}
   return out;
 }
 function backupText(){return JSON.stringify({app:'lehocky-gym',v:1,at:new Date().toISOString(),data:snapshot()});}
-var KNOWN=[KEY,'lehocky_garage_state','lehocky_state','lehocky_hyrox','lehocky_bodyweight'];
+var KNOWN=[KEY,'lehocky_garage_state','lehocky_state','lehocky_hyrox','lehocky_bodyweight','lehocky_family','lehocky_goals'];
 function readBackup(text){
   var b=parse(text);
   if(!b||b.app!=='lehocky-gym'||!b.data||typeof b.data!=='object')return null;
@@ -219,6 +219,10 @@ function mergeWith(b){
     }else if(k==='lehocky_bodyweight'){
       mine.w=Object.assign({},theirs.w,mine.w);
       Object.keys(theirs).forEach(function(f){if(mine[f]===undefined||mine[f]===null)mine[f]=theirs[f];});
+    }else if(k==='lehocky_goals'){mine=Object.assign({},theirs,mine);}
+    else if(k==='lehocky_family'){
+      mine.n=Object.assign({},theirs.n,mine.n);mine.d=mine.d||{};
+      Object.keys(theirs.d||{}).forEach(function(d){mine.d[d]=Object.assign({},theirs.d[d],mine.d[d]);});
     }else return;                                          // each device keeps its own place in the program
     map[k]=JSON.stringify(mine);
   });
@@ -232,11 +236,11 @@ function undo(){
 
 data=read();
 try{bringIn();}catch(e){}
-window.addEventListener('storage',function(e){if(e.key===KEY)data=read();});
+window.addEventListener('storage',function(e){if(e.key===KEY){data=read();document.dispatchEvent(new CustomEvent('gym:journal'));}});
 // Ask the browser not to clear this site's data when space runs low
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 
-window.Journal={PLANS:PLANS,DAYS:DAYS,esc:esc,dayStr:dayStr,toDate:toDate,monday:monday,key:key,get:get,put:put,remove:remove,all:all,newRun:newRun,norm:norm,
+window.Journal={sync:change,runs:function(){return data.runs;},entries:function(){return data.e;},PLANS:PLANS,DAYS:DAYS,esc:esc,dayStr:dayStr,toDate:toDate,monday:monday,key:key,get:get,put:put,remove:remove,all:all,newRun:newRun,norm:norm,
   target:target,last:last,best:best,oneRep:oneRep,unitOf:unitOf,fmtSet:fmtSet,fmtSets:fmtSets,topSet:topSet,logButton:logButton,
   backupText:backupText,readBackup:readBackup,replaceWith:replaceWith,mergeWith:mergeWith,undo:undo};
 })();

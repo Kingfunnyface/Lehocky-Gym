@@ -3,7 +3,7 @@
 "use strict";
 var J=Journal,esc=J.esc,page=document.querySelector('.page'),panel=document.getElementById('workoutPanel');
 var PLAN=/page--(\w+)/.exec(page.className)[1];
-var phone=window.matchMedia('(max-width:820px),(max-height:520px)');
+var phone=window.matchMedia('(max-width:820px),(max-height:520px) and (max-width:959px)');
 function num(v){return typeof v==='number'&&isFinite(v);}
 function slot(){return state.week+'-'+state.day;}
 
@@ -121,10 +121,10 @@ function openSets(btn){
     // Only a real best counts: there has to be something earlier to beat
     var s=[clean(rows[i].w,'w'),clean(rows[i].r,'r')],text=J.fmtSet(s,goal.unit),others=rows.filter(function(x,n){return x.ok&&n!==i;}).map(function(x){return [clean(x.w,'w'),clean(x.r,'r')];});
     if(num(s[0])&&s[0]>0&&best.heavy){
-      if(s[0]>best.heavy.s[0]&&!others.some(function(o){return o[0]>=s[0];}))return 'Heaviest yet: '+name+', '+text;
+      if(s[0]>best.heavy.s[0]&&!others.some(function(o){return o[0]>=s[0];}))return 'heaviest';
       var e=J.oneRep(s,goal.unit);
-      if(best.est&&e>best.est.v+.5&&!others.some(function(o){return J.oneRep(o,goal.unit)>=e;}))return 'New best: '+name+', '+text;
-    }else if(!band&&!(s[0]>0)&&!best.heavy&&best.most&&best.most.u===goal.unit&&s[1]>best.most.s[1]&&!others.some(function(o){return o[1]>=s[1];}))return 'New best: '+name+', '+text;
+      if(best.est&&e>best.est.v+.5&&!others.some(function(o){return J.oneRep(o,goal.unit)>=e;}))return 'best';
+    }else if(!band&&!(s[0]>0)&&!best.heavy&&best.most&&best.most.u===goal.unit&&s[1]>best.most.s[1]&&!others.some(function(o){return o[1]>=s[1];}))return 'best';
     return '';
   }
   function edit(i,f,v){
@@ -154,7 +154,7 @@ function openSets(btn){
     else{
       if(!check(i))return;
       var pr=record(i);rows[i].ok=true;
-      if(save()&&pr)gymToast(pr);
+      if(save())tell('gym:set',{name:name,text:J.fmtSet([clean(rows[i].w,'w'),clean(rows[i].r,'r')],goal.unit),best:pr});
     }
     draw();
     var next=rows.findIndex(function(x){return !x.ok;});
@@ -176,6 +176,13 @@ function openSets(btn){
   draw();
   if(!phone.matches){var first=list.querySelector('.set-row:not(.logged) .set-ok');if(first)first.focus({preventScroll:true});}
 }
+
+function tell(what,detail){document.dispatchEvent(new CustomEvent(what,{detail:detail}));}
+document.addEventListener('gym:set',function(e){
+  var d=e.detail,away=window.Sync&&Sync.tvElsewhere();
+  if(!d.best)return;
+  Show.banner({best:true,small:d.best==='heaviest'?'Heaviest yet':'New best',big:d.name+' '+d.text,sound:away?'':'record',say:away?null:[d.best==='heaviest'?'heaviest':'pr']});
+});
 
 // ── Times, rounds and distance ──
 function signature(){
@@ -213,17 +220,30 @@ function openResult(btn){
     if([m,s,r,mi].some(function(v){return v!==null&&!num(v);})){err.textContent=s!==null&&!num(s)?'Seconds go from 0 to 59.':'Use numbers only.';return;}
     var secs=m===null&&s===null?null:Math.round((m||0)*60+(s||0));
     if(!secs&&r===null&&!mi&&!note){err.textContent='Add a time, '+(cardio?'distance':'rounds')+' or a note first.';return;}
-    if(!J.put(k,{k:'result',p:PLAN,slot:sl,title:title,sig:sig,secs:secs||null,rounds:r,miles:mi,note:note}))return;
+    if(!J.put(k,Object.assign({k:'result',p:PLAN,slot:sl,title:title,sig:sig,secs:secs||null,rounds:r,miles:mi,note:note},x.sp&&x.secs===secs&&x.rounds===r?{sp:x.sp}:{})))return;
     closeSheet();label();
     var faster=secs&&prev&&num(prev.secs)&&secs<Math.min.apply(null,before.map(function(b){return b.secs||1e9;}))&&(!r||r>=(prev.rounds||0))&&!cardio&&!/AMRAP/.test(sig+document.getElementById('timerFormatBadge').textContent);
     var more=r&&prev&&num(prev.rounds)&&r>Math.max.apply(null,before.map(function(b){return b.rounds||0;}))&&/AMRAP/.test(sig+document.getElementById('timerFormatBadge').textContent);
-    gymToast(faster?'Fastest yet: '+clock(secs):more?'Most rounds yet: '+r:'Saved to History');
+    if(faster||more)Show.banner({best:true,small:faster?'Fastest yet':'Most rounds yet',big:faster?clock(secs):r+' rounds',sound:'record',say:['pr']});
+    else gymToast('Saved to History');
+    tell('gym:result',{title:title,text:fmtResult(J.get(k)),best:!!(faster||more)});
   }
   box.querySelector('.go').addEventListener('click',save);
   box.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();save();}});
   if(mine)box.querySelector('.del').addEventListener('click',function(){J.remove(k);closeSheet();label();});
   if(!phone.matches)document.getElementById('resMin').focus();
 }
+// The clock saves its own time or rounds, with every round split, unless one was typed in
+function autoResult(res){
+  var k=J.key(PLAN,'result',slot()),old=J.get(k),title=(panel.querySelector('.wtitle')||{}).textContent||'';
+  if(PLAN==='garage'||old&&(!old.auto||(res.secs||0)<=(old.secs||0)&&(res.rounds||0)<=(old.rounds||0)))return;
+  if(J.put(k,Object.assign({k:'result',p:PLAN,slot:slot(),title:title,sig:signature(),secs:null,rounds:null,miles:null,note:'',auto:1},res))){
+    label();tell('gym:result',{title:title,text:fmtResult(J.get(k))});
+  }
+}
+window.Log={plan:PLAN,slot:slot,signature:function(){try{return signature();}catch(e){return '';}},key:function(){return J.key(PLAN,'result',slot());},clock:clock,fmtResult:fmtResult,
+  openSheet:openSheet,closeSheet:closeSheet,autoResult:autoResult,label:label};
+
 // The button shows the result once there is one
 function label(){
   var b=panel.querySelector('.result-btn');if(!b)return;
@@ -231,6 +251,17 @@ function label(){
   if(b.textContent!==t){b.textContent=t;b.classList.toggle('has',!!x);}
 }
 new MutationObserver(label).observe(panel,{childList:true});label();
+// A set logged on another device shows up on the buttons here
+var again=0;document.addEventListener('gym:journal',function(){
+  clearTimeout(again);again=setTimeout(function(){
+    label();
+    [].forEach.call(panel.querySelectorAll('.log-btn'),function(b){
+      var d=b.dataset,h=document.createElement('div'),on=document.activeElement===b;h.innerHTML=J.logButton(PLAN,d.slot,d.name,d.target,d.kind);
+      var n=h.firstChild;if(n.textContent===b.textContent&&n.className===b.className)return;
+      b.replaceWith(n);if(on)n.focus({preventScroll:true});
+    });
+  },60);
+});
 
 panel.addEventListener('click',function(e){
   var b=e.target.closest('.log-btn'),r=e.target.closest('.result-btn');
