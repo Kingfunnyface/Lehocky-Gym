@@ -205,6 +205,7 @@
 </div>
 <div class="mini-timer" id="miniTimer"><button type="button" class="mt-time" id="miniTime" aria-label="Go to the timer"></button><button type="button" class="mt-btn" id="miniStop">Pause</button></div>
 
+<script src="who.js"></script>
 <script src="journal.js"></script>
 <script>
 // ── PROGRAM DATA (12-Week Garage Strength Plan) ───────────────────────────────
@@ -356,10 +357,10 @@ function sessionFor(round,week,day){
 }
 
 var BW=(function(){
-  var d={start:null,goal:null,startDate:null,kcal:2300,w:{}};
-  try{return Object.assign(d,JSON.parse(localStorage.getItem('lehocky_bodyweight'))||{});}catch(e){return d;}
+  var d={start:null,goal:null,startDate:null,kcal:Who.me==='ring'?2300:null,w:{}};                 // the numbers in this plan were worked out for one person. Everyone else sets their own
+  try{return Object.assign(d,JSON.parse(localStorage.getItem(Who.key('lehocky_bodyweight')))||{});}catch(e){return d;}
 })();
-function dailyTargets(){return [["Calories","~"+BW.kcal.toLocaleString('en-US')+" kcal"],["Protein","190-200 g"],["Steps","8-10k"]];}
+function dailyTargets(){return (BW.kcal?[["Calories","~"+BW.kcal.toLocaleString('en-US')+" kcal"]]:[]).concat([Who.me==='ring'?["Protein","190-200 g"]:["Protein","Every meal"],["Steps","8-10k"]]);}
 const PLAN_RULES = [
   ["If something hurts, swap it","Lunges or step-ups: goblet squat to the box. Back or front squat: goblet squat. Overhead press: landmine press. Push-ups: hands on the bench. Deadlift: raise the bar on plates, or DB Romanian deadlift. Sharp or lasting pain: stop and get it checked."],
   ["Before the hard sessions","Check with your doctor before the intervals and heavy lifting, especially with heart, blood pressure or blood sugar issues, or medication for them. Stop for chest pain, dizziness or unusual breathlessness."],
@@ -377,7 +378,7 @@ const PLAN_RULES = [
 // ── LOCALSTORAGE PERSISTENCE ──────────────────────────────────────────────────
 function loadState() {
   try {
-    var saved = localStorage.getItem('lehocky_garage_state');
+    var saved = localStorage.getItem(Who.key('lehocky_garage_state'));
     if(saved) return JSON.parse(saved);
   } catch(e) {}
   return null;
@@ -385,7 +386,7 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem('lehocky_garage_state', JSON.stringify({
+    localStorage.setItem(Who.key('lehocky_garage_state'), JSON.stringify({
       week: state.week,
       weekOverride: state.weekOverride,
       deload: state.deload,
@@ -476,7 +477,7 @@ function resetProgram() {
   state.swap = {};
   state.deload = false;
   state.weekOverride = false;
-  try { localStorage.removeItem('lehocky_garage_state'); } catch(e) {}
+  try { localStorage.removeItem(Who.key('lehocky_garage_state')); } catch(e) {}
   var sm = document.getElementById('startMonth');
   var sd = document.getElementById('startDay');
   var sy = document.getElementById('startYear');
@@ -643,7 +644,7 @@ function renderPhase(){
   const ph=getPhase(state.week);
   const phColors=['var(--f-color)','var(--b-color)','var(--p-color)'];
   const phNames=PHASE_NAMES;
-  document.getElementById('phaseDropLabel').textContent=phNames[ph]+', week '+state.week;
+  document.getElementById('phaseDropLabel').innerHTML='<span class="ph-name">'+phNames[ph]+', </span><span class="ph-week">week '+state.week+'</span>';
   document.getElementById('phDotSm').style.background=phColors[ph];
   document.getElementById('fBar').style.width=(state.week<=4?(state.week*25)+'%':'100%');
   document.getElementById('bBar').style.width=(state.week<5?'0%':(state.week<=8?((state.week-4)*25)+'%':'100%'));
@@ -719,7 +720,7 @@ function renderWorkout(){
   if(REST_DAYS.includes(day)){
     area.innerHTML='<div class="rest-screen">'+
       '<div class="rest-big">Rest day</div>'+
-      '<div class="rest-msg">Recovery is part of the program. Aim for 8-10k steps, about 190-200 g protein, and sleep.</div>'+
+      '<div class="rest-msg">Recovery is part of the program. Aim for 8-10k steps, '+(Who.me==='ring'?'about 190-200 g protein':'protein with every meal')+', and sleep.</div>'+
       '<div style="margin-top:1rem;font-size:.9rem;color:var(--accent);">Next training day: Monday</div>'+weightCard()+
     '</div>';
     autoConfigTimer({fmt:'fortime'});
@@ -824,7 +825,7 @@ function renderWorkout(){
 
 // ── BODY WEIGHT TRACKER ──────────────────────────────────────────────────────
 // Stored apart from the program, so a reset or a new round never deletes weigh-ins
-function saveBW(){try{localStorage.setItem('lehocky_bodyweight',JSON.stringify(BW));}catch(e){}}
+function saveBW(){try{localStorage.setItem(Who.key('lehocky_bodyweight'),JSON.stringify(BW));}catch(e){}}
 function dayNum(str){var p=str.split('-');return Math.round(Date.UTC(+p[0],p[1]-1,+p[2])/864e5);}
 function dayStr(n){return new Date(n*864e5).toISOString().slice(0,10);}
 function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -886,6 +887,7 @@ function bwChart(range){
 }
 
 function weightCard(){
+  if(!BW.start&&Who.me!=='ring')return '';                       // there if they want it, under Weight. Nobody is asked for it
   if(!BW.start)return '<div class="bw-card"><div class="z2-lbl">Body weight</div><div class="bw-msg">Set your start and goal weight once. '+(window.Sync&&Sync.on()?'Only your connected devices can read them.':'They stay on this device.')+'</div><button type="button" class="bw-open" onclick="openWeight()">Set weight goal</button></div>';
   var o=bwStats();
   return '<div class="bw-card"><div class="z2-lbl">Body weight</div>'+bwTiles(o)+'<div class="bw-msg">'+esc(o.msg)+'</div>'+
@@ -956,13 +958,13 @@ document.addEventListener('keydown',function(e){
 // Goal settings in the drawer
 function fillGoal(){
   document.getElementById('goalStart').value=BW.start||'';document.getElementById('goalEnd').value=BW.goal||'';
-  document.getElementById('goalDate').value=BW.startDate||todayStr();document.getElementById('goalKcal').value=BW.kcal;
+  document.getElementById('goalDate').value=BW.startDate||todayStr();document.getElementById('goalKcal').value=BW.kcal||'';
 }
 function saveGoal(){
   var a=parseFloat(document.getElementById('goalStart').value),b=parseFloat(document.getElementById('goalEnd').value),
       d=document.getElementById('goalDate').value,k=parseInt(document.getElementById('goalKcal').value,10),m=document.getElementById('goalMsg');
-  if(!(a>=100&&a<=600&&b>=100&&b<a)||!d||!(k>=1500&&k<=6000)){m.textContent='Check the numbers: the goal must be below the start weight, and calories 1,500 or more.';return;}
-  BW.start=a;BW.goal=b;BW.startDate=d;BW.kcal=k;saveBW();renderWorkout();m.textContent='Saved.';
+  if(!(a>=100&&a<=600&&b>=100&&b<a)||!d||!(k>=1500&&k<=6000||isNaN(k)&&Who.me!=='ring')){m.textContent='Check the numbers: the goal must be below the start weight, and calories 1,500 or more.';return;}
+  BW.start=a;BW.goal=b;BW.startDate=d;BW.kcal=k||null;saveBW();renderWorkout();m.textContent='Saved.';
 }
 
 // ── ROUNDS: repeat the 12 weeks, keeping earlier weights as "last" ───────────

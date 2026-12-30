@@ -11,7 +11,7 @@ window.gymToast=function(text,bad){
   t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.setAttribute('role','status');t.textContent=text;
   document.body.appendChild(t);clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.remove();},bad?7000:4200);
 };
-function weighIns(){try{return (JSON.parse(localStorage.getItem('lehocky_bodyweight'))||{}).w||{};}catch(e){return {};}}
+function weighIns(){try{return (JSON.parse(localStorage.getItem(Who.key('lehocky_bodyweight')))||{}).w||{};}catch(e){return {};}}
 function clock(s){var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x;}
 
 // ── Days ──
@@ -155,16 +155,16 @@ $('liftCol').addEventListener('click',function(e){
 var pending=null;
 function lastBackup(){try{return localStorage.getItem('lehocky_backup_at');}catch(e){return null;}}
 function drawBackup(){
-  var at=lastBackup(),undo=null,days=Object.keys(byDay).length;try{undo=localStorage.getItem('lehocky_undo');}catch(e){}
+  var at=lastBackup(),undo=null,days=J.loggedDays();try{undo=localStorage.getItem('lehocky_undo');}catch(e){}
   var ago=at?Math.round((J.toDate(today)-J.toDate(at))/864e5):null;
   $('backup').innerHTML='<div class="hist-col"><h2>Save a backup</h2>'+
-    '<p>One file with your history, weigh-ins and place in each plan. Clearing this browser erases everything, so save one every couple of weeks. It includes your body weight, so keep the file somewhere private.</p>'+
+    '<p>One file with '+(Who.many()?"everyone's":'your')+' history, weigh-ins and place in each plan. Clearing this browser erases everything, so save one every couple of weeks. It includes body weight, so keep the file somewhere private.</p>'+
     '<p class="status">'+(at?'Last backup: '+(ago<=0?'today':ago===1?'yesterday':ago+' days ago'):'No backup saved from this device yet')+'. '+plural(days,'day')+' logged here.</p>'+
     '<div class="back-btns"><button type="button" class="plain-btn main" id="saveBtn">Save backup file</button></div></div>'+
     '<div class="hist-col"><h2>Load a backup</h2><p>Use this on a new device, or to bring your phone\'s workouts onto the TV. You choose whether to add the file to what\'s here or replace it.</p>'+
     '<div class="back-btns"><label class="plain-btn file-btn">Choose backup file<input class="vh" type="file" id="fileIn" accept=".json,application/json,text/plain"></label>'+
     (undo?'<button type="button" class="plain-btn" id="undoBtn">Undo the last load</button>':'')+'</div><div id="choice" aria-live="polite"></div></div>';
-  $('saveBtn').onclick=save;$('fileIn').onchange=pick;if(undo)$('undoBtn').onclick=function(){if(confirm('Put this device back to how it was before the last load? Anything logged since then is lost.')){gymToast(J.undo()?'Put back':"Couldn't undo that",false);refresh();}};
+  $('saveBtn').onclick=save;$('fileIn').onchange=pick;if(undo)$('undoBtn').onclick=function(){if(confirm('Put this device back to how it was before the last load? Anything logged since then is lost.')){hush();gymToast(J.undo()?'Put back':"Couldn't undo that",false);refresh();}};
 }
 function marked(){try{localStorage.setItem('lehocky_backup_at',today);}catch(e){}drawBackup();}
 function save(){
@@ -188,12 +188,17 @@ function pick(e){
     if(!pending){$('choice').innerHTML='<div class="choice"><b>That isn\'t a Lehocky Gym backup</b><p>Pick a file named like lehocky-gym-2027-01-11.json. Nothing here was changed.</p></div>';return;}
     var when=/^\d{4}-\d\d-\d\d/.test(pending.at||'')?nice(J.dayStr(new Date(pending.at))):'an unknown date';
     $('choice').innerHTML='<div class="choice"><h3 style="margin-top:0">Backup from '+esc(when)+', '+plural(pending.days,'day')+' logged</h3>'+
-      '<p>Adding keeps everything from both. Replacing swaps out the '+plural(Object.keys(byDay).length,'day')+' on this device.</p>'+
+      '<p>Adding keeps everything from both. Replacing swaps out the '+plural(J.loggedDays(),'day')+' on this device.</p>'+
       '<div class="back-btns"><button type="button" class="plain-btn main" id="addBtn">Add to this device</button><button type="button" class="plain-btn warn" id="repBtn">Replace this device</button></div></div>';
-    $('addBtn').onclick=function(){finish(J.mergeWith(pending),'Backup added');};
-    $('repBtn').onclick=function(){if(confirm(window.Sync&&Sync.on()?'Replace everything with the backup? Your other connected devices change too.':'Replace everything on this device with the backup?'))finish(J.replaceWith(pending),'Backup loaded');};
+    $('addBtn').onclick=function(){
+      var asks=!!Who.about,from=asks&&Who.about(pending.data),to=asks&&Who.about(J.snapshot()),ids=asks?Who.mixed(from,to):[];      // an older copy of this page can't ask
+      function on(moves,names){if(moves)pending.data=J.remap(pending.data,moves,names);hush();finish(J.mergeWith(pending),'Backup added');}
+      if(ids.length)Who.whose(ids,from,to,'in this file',on);else on();
+    };
+    $('repBtn').onclick=function(){if(confirm(window.Sync&&Sync.on()?'Replace everything with the backup? Your other connected devices change too.':'Replace everything on this device with the backup?')){hush();finish(J.replaceWith(pending),'Backup loaded');}};
   });
 }
+function hush(){if(window.Moved)Moved.quiet();}
 function finish(ok,msg){if(ok){pending=null;refresh();gymToast(msg);}else gymToast("Couldn't load it. Nothing here was changed.",true);}
 
 // ── Tabs ──

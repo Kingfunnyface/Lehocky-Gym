@@ -69,18 +69,39 @@ function effect(name,vol){
 // ── Night water, drawn on a canvas ──
 function Night(cv){
   var W,H,x=cv.getContext('2d'),t0=performance.now(),raf=0,last=0,stars=[],self=this;
-  this.horizon=.66;this.light={x:.5,w:.2,glow:.3};this.rings=[];this.tide=null;this.flash=0;this.onframe=null;this.scene=null;
+  this.horizon=.66;this.light={x:.5,w:.2,glow:.3};this.rings=[];this.flash=0;this.onframe=null;this.scene=null;this.deep=null;      // deep: a scene the graphics chip draws, on a canvas of its own under the words
   var most=window.TV&&TV.on?1120:1600,fine=true,took=[];
-  function size(){var k=Math.min(1,most/innerWidth);W=cv.width=Math.round(innerWidth*k);H=cv.height=Math.round(innerHeight*k);}
+  // How big the chip draws: as sharp as it can while still keeping up. It starts where this device settled last time, and tries again after two weeks
+  var WIDE=[window.TV&&TV.on?1280:1600,960,720,540],step=0,half=false,since=0,count=0,from=0;
+  function size(){
+    var k=Math.min(1,most/innerWidth);W=cv.width=Math.round(innerWidth*k);H=cv.height=Math.round(innerHeight*k);
+    if(self.deep){k=Math.min(window.devicePixelRatio>1?Math.min(2,devicePixelRatio):1,WIDE[step]/innerWidth);if(window.TV&&TV.on)k=WIDE[step]/innerWidth;self.deep.size(Math.round(innerWidth*k),Math.round(innerHeight*k));}
+  }
+  this.dive=function(d){
+    self.deep=d;took=[];count=0;since=performance.now();if(!d)return;
+    try{var q=JSON.parse(localStorage.getItem('lehocky_draw'))||{};if(q.d>Date.now()/864e5-14){step=Math.min(WIDE.length-1,q.s|0);half=!!q.h;}}catch(e){}
+    size();
+  };
+  function pace(now){                                        // when a third of 24 frames come late it shows. A single hiccup doesn't count
+    if(half||now-since<900||now-last>250)return;
+    took.push(now-last);if(took.length<24)return;
+    var m=took.sort(function(a,b){return a-b;})[16];took=[];
+    if(m<=20.5)return;
+    if(step<WIDE.length-1){step++;size();}else half=true;    // even at its smallest: an even 30 a second looks better than an uneven 45
+    since=now-600;try{var q=JSON.parse(localStorage.getItem('lehocky_draw'))||{};q.s=step;q.h=half?1:0;q.d=Math.floor(Date.now()/864e5);localStorage.setItem('lehocky_draw',JSON.stringify(q));}catch(e){}
+  }
   size();window.addEventListener('resize',size);
   for(var i=0;i<110;i++)stars.push([Math.random(),Math.random()*.58,Math.random()*1.3+.4,Math.random()*6]);
   function wave(px,t){return Math.sin(px*5+t*1.3)*.5+Math.sin(px*11-t*1.9)*.3+Math.sin(px*23+t*2.7)*.2;}
   function flare(){if(self.flash>0){x.fillStyle='rgba(234,247,230,'+self.flash+')';x.fillRect(0,0,W,H);self.flash=Math.max(0,self.flash-.035);}}
+  var drawn=0;
   function draw(t){
-    var h=self.horizon*H,l=self.light,i;
+    if(!count++)from=t;
+    var h=self.horizon*H,l=self.light,i,dt=Math.min(.1,t-drawn);drawn=t;
+    if(self.deep){self.deep.draw(t,self.flash);self.flash=Math.max(0,self.flash-1.05*dt);return;}
     x.clearRect(0,0,W,H);
-    if(self.scene&&!self.open){self.scene(x,W,H,t,fine);flare();}
-    else if(!self.open){
+    if(self.scene){self.scene(x,W,H,t,fine);flare();}
+    else{
       var s=x.createLinearGradient(0,0,0,h);s.addColorStop(0,'#050d10');s.addColorStop(1,'#10262c');x.fillStyle=s;x.fillRect(0,0,W,h+1);
       stars.forEach(function(a){x.globalAlpha=.25+.35*Math.abs(Math.sin(t*.6+a[3]));x.fillStyle='#f5f0e1';x.fillRect(a[0]*W,a[1]*H,a[2],a[2]);});x.globalAlpha=1;
       // a quiet glow where the sky meets the water
@@ -101,23 +122,19 @@ function Night(cv){
       self.rings.forEach(function(r){var a=Math.max(0,(t-r)/2.6);x.strokeStyle='rgba(245,240,225,'+(.5*(1-a)*(1-a))+')';x.lineWidth=3*(1-a)+.5;x.beginPath();x.ellipse(W/2,h+H*.03,a*W*.75,a*H*.16,0,0,Math.PI);x.stroke();});
       flare();
     }
-    if(self.tide!==null){                                     // 0 is the bottom of the screen, 1 covers it
-      if(self.words)self.words.style.clipPath='inset(-20% -20% '+Math.min(100,self.tide*112).toFixed(1)+'% -20%)';     // the water takes the words
-      var top=H-self.tide*H*1.12,a=H*.03;
-      [[1.5,'rgba(63,149,155,.55)',1.7],[0,'#1f5a62',1]].forEach(function(l){
-        x.beginPath();x.moveTo(0,H);for(var q=0;q<=48;q++){var px=q/48;x.lineTo(px*W,top-l[0]*a+wave(px*.8+l[0],t*2.4)*a*l[2]);}x.lineTo(W,H);x.closePath();
-        if(!l[0]){var g=x.createLinearGradient(0,top,0,top+H);g.addColorStop(0,'#2b727a');g.addColorStop(.12,l[1]);g.addColorStop(1,'#0f343b');x.fillStyle=g;}else x.fillStyle=l[1];
-        x.fill();
-        if(!l[0]){x.strokeStyle='rgba(245,240,225,.75)';x.lineWidth=H*.004;x.beginPath();for(q=0;q<=48;q++){px=q/48;var yy=top+wave(px*.8,t*2.4)*a;if(q)x.lineTo(px*W,yy);else x.moveTo(0,yy);}x.stroke();}
-      });
-    }
   }
-  function loop(now){raf=requestAnimationFrame(loop);if(now-last<(self.slow?100:30))return;
+  function loop(now){raf=requestAnimationFrame(loop);var deep=self.deep;if(self.open||now-last<(self.slow?100:deep&&!half?0:30))return;
     // Too slow for this device: draw smaller, then simpler
-    if(!self.slow&&last){took.push(now-last);if(took.length>9){var av=took.reduce(function(a,b){return a+b;},0)/took.length;took=[];if(av>58&&most>560){most=Math.max(560,most*.66);fine=false;size();}}}
+    if(deep){if(last)pace(now);}
+    else if(!self.slow&&last){took.push(now-last);if(took.length>9){var av=took.reduce(function(a,b){return a+b;},0)/took.length;took=[];if(av>44&&most>560){most=Math.max(560,most*.66);fine=false;size();}}}
     last=now;var t=(now-t0)/1000;if(self.onframe)self.onframe(t);draw(t);}
   this.ring=function(){this.rings.push((performance.now()-t0)/1000);};
-  this.stop=function(){cancelAnimationFrame(raf);window.removeEventListener('resize',size);};
+  // How it went, for the line in Settings: frames a second, and how wide it was drawn (0 when painted by hand)
+  function note(){
+    if(!self.deep&&!self.scene||count<60)return;
+    try{var q=JSON.parse(localStorage.getItem('lehocky_draw'))||{};q.f=Math.round((count-1)/(drawn-from));q.w=self.deep?Math.round(self.deep.wide()):0;localStorage.setItem('lehocky_draw',JSON.stringify(q));}catch(e){}
+  }
+  this.stop=function(){cancelAnimationFrame(raf);note();if(self.deep)self.deep.stop();self.deep=null;window.removeEventListener('resize',size);};
   // Move numbers over time: to(light,{glow:1},800)
   this.to=function(obj,goal,ms,ease){
     var from={},s=performance.now();Object.keys(goal).forEach(function(k){from[k]=obj[k];});
@@ -148,14 +165,18 @@ function stage(cls,label){
   return o;
 }
 var esc=function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');};
-// The tide comes up over the screen, then drains away and leaves the page behind
+// The tide comes up over the screen, then drains away and leaves the page behind. It is painted once and then only slides
+var SEA='<svg viewBox="0 0 2400 100" preserveAspectRatio="none" aria-hidden="true"><path d="'+(function(){
+  var top='',i;for(i=0;i<=240;i++){var a=i/120*Math.PI*2;top+=(i?'L':'M')+i*10+' '+(50+(Math.sin(a)*.5+Math.sin(a*2+1)*.3+Math.sin(a*4+2)*.2)*38).toFixed(1);}
+  return top+'L2400 101L0 101Z"/><path class="foam" d="'+top;})()+'"/></svg>';
 function tideOut(o,quick){
   var n=o.night;
-  if(calm){o.remove();return Promise.resolve();}
-  n.tide=1-n.horizon;
-  return n.to(n,{tide:1.06},quick?420:760,inOut).then(function(){
+  if(calm||!o.el.animate){o.remove();return Promise.resolve();}
+  var d=document.createElement('div');d.className='n-sea';d.innerHTML='<div class="back">'+SEA+'</div>'+SEA;o.el.appendChild(d);
+  function slide(from,to,ms){d.animate([{transform:'translateY('+from+'vh)'},{transform:'translateY('+to+'vh)'}],{duration:ms,easing:'cubic-bezier(.45,0,.55,1)',fill:'both'});return wait(ms);}
+  return slide(n.horizon*100+4,-19,quick?420:760).then(function(){
     n.open=true;o.el.classList.add('open');o.el.querySelector('.words').innerHTML='';
-    return n.to(n,{tide:-.06},quick?520:1000,inOut);
+    return slide(-19,108,quick?520:1000);
   }).then(o.remove);
 }
 

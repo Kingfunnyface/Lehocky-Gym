@@ -3,7 +3,7 @@
    With rounds, your own line climbs beside it. Loaded after gym.js and log.js. */
 (function(){
 "use strict";
-var J=Journal,L=window.Log,$=function(id){return document.getElementById(id);},KEY='lehocky_goals';
+var J=Journal,L=window.Log,$=function(id){return document.getElementById(id);},KEY=Who.key('lehocky_goals');
 var panel=$('timerPanel'),mine=[],pace=null,ghost=null,key='',over=false;
 var lineBtn=document.createElement('button');lineBtn.type='button';lineBtn.className='ghost-line';lineBtn.hidden=true;
 $('timerSub').insertAdjacentElement('afterend',lineBtn);

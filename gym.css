@@ -334,7 +334,7 @@ a.drawer-btn{display:flex;align-items:center;justify-content:center;text-decorat
 .sheet-wrap{position:fixed;z-index:70;display:flex;align-items:flex-end;background:rgba(8,20,24,.72)}
 .sheet{width:100%;max-height:100%;overflow-y:auto;padding:1.5rem 1.8rem 1.6rem;background:var(--panel);border-radius:1.2rem 1.2rem 0 0;box-shadow:0 -1rem 3rem rgba(0,0,0,.4);animation:sheet .3s cubic-bezier(.2,.8,.2,1)}
 @keyframes sheet{from{transform:translateY(3rem);opacity:0}}
-.sheet-top{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}
+.sheet-top{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}.sheet-top>div{min-width:0;overflow-wrap:anywhere}.sheet-x{flex:none}
 .sheet h2{font-weight:800;font-stretch:112%;font-size:calc(2.3rem*var(--tx,1));line-height:1.1}
 .sheet-goal{font-size:calc(1.2rem*var(--tx,1));color:var(--mute);margin-top:.2rem}
 .sheet-past{display:flex;flex-wrap:wrap;gap:.2rem 2rem;margin:.8rem 0 1rem;font-size:calc(1.15rem*var(--tx,1));color:var(--mute)}
@@ -420,15 +420,23 @@ a.drawer-btn{display:flex;align-items:center;justify-content:center;text-decorat
 .stage.night.open{background:transparent;pointer-events:none}
 .stage .night-cv,.stage .spray{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .stage.night .words{position:absolute;inset:0}
-.boom .night-cv{animation:boom .45s cubic-bezier(.2,.8,.3,1)}
+.glass{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.gl .night-cv{display:none}      /* the tunnel, drawn by the graphics chip */
+.stage.stage.open>:not(.n-sea){display:none}
+/* the water that ends each of them */
+.stage.night .n-sea{position:absolute;left:0;right:0;top:0;height:125vh;background:linear-gradient(#2b727a,#1f5a62 12%,#0f343b);will-change:transform;pointer-events:none;transform:translateY(110vh)}
+.n-sea svg{position:absolute;left:0;bottom:calc(100% - 1px);width:200%;height:6vh;display:block;fill:#2b727a;animation:drift 2.2s linear infinite;will-change:transform}
+.n-sea .foam{fill:none;stroke:rgba(245,240,225,.75);stroke-width:.4vh;vector-effect:non-scaling-stroke}
+.n-sea .back{position:absolute;left:0;right:0;bottom:100%;height:9vh;opacity:.55}.n-sea .back svg{bottom:0;height:9vh;fill:#3f959b;animation-duration:3.1s;animation-direction:reverse}.n-sea .back .foam{display:none}
+.boom .night-cv,.boom .glass{animation:boom .45s cubic-bezier(.2,.8,.3,1)}
 @keyframes boom{0%{transform:scale(1.06)}30%{transform:scale(1.02) translate(.6%,-.5%)}60%{transform:scale(1.01) translate(-.4%,.3%)}}
 /* the mark stands above, everything else on the waterline (66% down) */
 .stage.night .n-mark{position:absolute;left:0;right:0;top:4.5%;height:35%;display:flex;justify-content:center;pointer-events:none}
-.n-mark .crest,.n-crest .crest,.k-crest .crest{width:auto;height:100%;aspect-ratio:1}.stage.open .n-mark{display:none}
+.n-mark .crest,.n-crest .crest,.k-crest .crest{width:auto;height:100%;aspect-ratio:1}
 .stage.night .n-mark.small{top:3%;height:20%}
 .solid .r-back{fill:var(--night)}
-.n-crest{position:absolute;left:0;right:0;top:50%;height:min(82vh,92vw);transform:translateY(-50%);display:flex;justify-content:center}
-.n-crest .crest{aspect-ratio:1120/1140;animation:slam .42s cubic-bezier(.2,.9,.3,1) both}
+.n-crest,.n-soon{position:absolute;left:0;right:0;top:50%;height:min(82vh,92vw);transform:translateY(-50%);display:flex;justify-content:center}
+.n-soon .crest,.n-crest .crest{aspect-ratio:1120/1140;height:100%;width:auto;will-change:transform}.n-crest .crest{animation:slam .42s cubic-bezier(.2,.9,.3,1) both}
+.n-soon{opacity:.004;will-change:transform,opacity}.n-crest .c-water,.n-soon .c-water{animation:none}      /* water moving inside the crest repaints all of it, every frame */
 @keyframes slam{from{opacity:0;transform:scale(1.7)}}
 .pound .n-crest{animation:pound var(--beat) var(--beat) cubic-bezier(.1,.7,.3,1) infinite}
 @keyframes pound{0%{transform:translateY(-50%) scale(1.07)}100%{transform:translateY(-50%)}}
@@ -446,6 +454,9 @@ a.drawer-btn{display:flex;align-items:center;justify-content:center;text-decorat
 .tn-by.ask{font-weight:800;font-size:min(4.6vh,5vw);color:var(--moon)}
 .tn-num{position:absolute;left:0;right:0;top:46%;height:0;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
 .tn-num b{font-weight:900;font-stretch:125%;font-size:min(74vh,52vw);line-height:.8;letter-spacing:-.06em;color:var(--moon);text-shadow:0 0 .12em rgba(5,13,16,.7);animation:rush 1s linear both}
+/* a big soft shadow is slow to paint on a TV stick, and there is a new one with every line and number */
+.gl .tn-say b{text-shadow:0 .03em 0 rgba(5,13,16,.6)}.gl .tn-num b{text-shadow:none}
+.gl .tn-say b,.gl .tn-say span,.gl .tn-num b{will-change:transform,opacity}
 @keyframes rush{0%{opacity:0;transform:scale(.25)}14%{opacity:1;transform:scale(.94)}72%{opacity:1;transform:scale(1.04)}100%{opacity:0;transform:scale(1.7)}}
 .calm-crest .n-crest .crest{animation:fade 1.6s both}.calm-crest .n-crest .crest{opacity:0}
 /* takeover: the thing itself stands on the waterline, under the mark */
@@ -548,7 +559,21 @@ button.fam-row:hover{background:var(--panel)}
 .fam-row b{flex:1;font-weight:800;font-size:calc(1.75rem*var(--tx,1));overflow-wrap:anywhere}.fam-row span{color:var(--mute);white-space:nowrap}
 .fam-row svg{flex:none;width:3.2rem;height:3.2rem;overflow:visible}.fam-row svg *{fill:none;stroke:var(--c);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;opacity:.75;transition:fill .6s,opacity .6s}
 .fam-row[aria-pressed=true] svg *{fill:var(--c);opacity:1}.fam-row[aria-pressed=true] svg .st{fill:none;stroke-width:5}.fam-row[aria-pressed=true] span{color:var(--moon);font-weight:700}
+.draw-note{color:var(--mute);font-size:1rem;margin-top:.5rem}
 .fam-row[data-spare]{opacity:.6}
+/* ── Who's working out ── */
+.who-btn{max-width:13rem;min-width:5rem;font-weight:700}.who-btn span{overflow:hidden;text-overflow:ellipsis}
+.who-btn svg{flex:none;width:1.35em;height:1.35em;overflow:visible}.who-btn svg *,.who-form svg *{fill:var(--c);stroke:var(--c);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.who-btn svg .st,.who-form svg .st{fill:none;stroke-width:4.5}
+.ph-week{display:inline-block}
+.who-rows{margin-top:1rem;border-top:1px solid var(--line)}.who-rows .fam-row{padding:.5rem 1rem}.who-rows .fam-row span{white-space:normal;text-align:right}
+.who-rows .fam-row[aria-pressed=true]{background:var(--card)}.who-rows .fam-row:not([aria-pressed]) b{font-weight:700}
+.who-form{display:flex;flex-wrap:wrap;gap:1rem 1.4rem;margin-top:1rem}.who-form>label{flex:1 1 16rem;display:flex;flex-direction:column;gap:.35rem;font-weight:700;font-size:calc(1.15rem*var(--tx,1))}
+.who-form>label input{min-height:3.4rem;padding:0 1rem;background:var(--night);border:1px solid #58757a;border-radius:.6rem;font-weight:700;font-size:calc(1.35rem*var(--tx,1))}
+.who-form fieldset{flex:1 1 100%;border:0;padding:0;margin:0;min-width:0}.who-form legend{font-weight:700;font-size:calc(1.15rem*var(--tx,1));padding:0 0 .35rem}.who-form fieldset div{display:flex;flex-wrap:wrap;gap:.6rem}
+.who-form fieldset label{position:relative;flex:1 1 8rem;display:flex;align-items:center;justify-content:center;gap:.6rem;min-height:3.6rem;padding:.3rem .8rem;border:1px solid #58757a;border-radius:.6rem;font-weight:700;font-size:calc(1.2rem*var(--tx,1));cursor:pointer}
+.who-form fieldset input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.who-form fieldset svg{width:1.6em;height:1.6em;flex:none;overflow:visible}
+.who-form fieldset label:has(input:checked){background:var(--card);border-color:var(--moon);box-shadow:inset 0 0 0 1px var(--moon)}.who-form fieldset label:has(input:focus-visible){outline:.2rem solid var(--lamp);outline-offset:.15rem}
+.who-form .sheet-err,.who-form .sheet-foot{flex:1 1 100%;margin-top:0}
 .p-moon{--c:#8fd3b0}.p-shield{--c:#f5f0e1}.p-water{--c:#6cc0c4}.p-joy{--c:#ffb54a}.p-ring{--c:#c9d6d1}
 .fam-row.edit span{flex:0 0 5.5rem;font-weight:700;color:var(--moon);font-size:calc(1.25rem*var(--tx,1))}
 .fam-row.edit input,.big-in input{flex:1;min-width:0;min-height:3.2rem;padding:0 1rem;background:var(--night);border:1px solid #58757a;border-radius:.6rem;font-weight:700;font-size:calc(1.35rem*var(--tx,1))}
@@ -591,6 +616,7 @@ button.fam-row:hover{background:var(--panel)}
 .tv .plan-switch a{font-size:1.45rem;padding:.4rem .7rem}.tv .icon-btn,.tv .phase-dropdown-btn,.tv .phase-dd-btn{font-size:1.32rem;padding:.35rem .8rem}
 .tv .dl{font-size:1.65rem}.tv .dt,.tv .dtype{font-size:1.36rem}.tv .day-btn{padding:.45rem .6rem .5rem}
 .tv .page:not(.timer-sm) .plan-switch a{font-size:1.34rem;padding:.4rem .42rem}.tv .page:not(.timer-sm) .plan-switch a:first-child{padding-left:0}.tv .page:not(.timer-sm) .top-bar{gap:.45rem}
+.tv .page:not(.timer-sm) .ph-name{display:none}.tv .page:not(.timer-sm) .ph-week::first-letter{text-transform:uppercase}.tv .page:not(.timer-sm) .who-btn{max-width:9.4rem}
 .tv .page:not(.timer-sm) .icon-btn,.tv .page:not(.timer-sm) .phase-dropdown-btn,.tv .page:not(.timer-sm) .phase-dd-btn{font-size:1.25rem;padding:.35rem .6rem}
 .tv .page:not(.timer-sm) .dtype{font-size:1.22rem}.tv .page:not(.timer-sm) .day-btn{padding-left:.4rem;padding-right:.3rem}
 .tv .crest-btn{width:11.4rem;height:11.4rem}.tv .quote-bar{font-size:1.32rem;padding:.2rem 1.8rem .7rem;align-items:center}.tv .quote-bar b{font-size:1.5rem}.tv .ticker{font-size:1.75rem;line-height:1.25}
@@ -665,6 +691,9 @@ button.fam-row:hover{background:var(--panel)}
   .icon-btn,.phase-dropdown-btn,.phase-dd-btn{min-height:44px;padding:.3rem .7rem;font-size:.95rem}
   .phase-dropdown-wrap,.phase-dd-wrap{flex:1 1 8rem}
   .phase-dropdown-btn,.phase-dd-btn{width:100%;overflow:hidden}
+  .crest-btn{order:-2}.who-btn{order:-1;margin-left:auto;max-width:14rem}      /* beside the crest, where there is room */
+  .who-rows .fam-row{display:grid;grid-template-columns:auto 1fr;gap:0 1rem;align-content:center;padding:.6rem .8rem}.who-rows .fam-row svg{grid-row:1/3}.who-rows .fam-row b{align-self:end}.who-rows .fam-row span{text-align:left;grid-column:2}
+  .who-rows .bare{grid-template-columns:1fr}.who-rows .bare span{grid-column:1}
   .phase-dropdown{left:0;right:auto}
   .day-nav{flex:1 1 100%;gap:.2rem}
   .day-btn{min-height:50px;padding:.35rem .1rem;text-align:center}
@@ -738,6 +767,7 @@ button.fam-row:hover{background:var(--panel)}
   .tv-pill:not([hidden]){display:block;position:fixed;right:.8rem;bottom:calc(.8rem + env(safe-area-inset-bottom));z-index:59;min-height:48px;padding:.3rem 1.3rem;background:var(--moon);color:var(--ink);border:0;border-radius:2rem;font-weight:800;font-size:1.05rem;box-shadow:0 .3rem 1.2rem rgba(0,0,0,.45)}
   .mini-timer.on~.tv-pill{bottom:calc(5.2rem + env(safe-area-inset-bottom))}
 }
+@media (max-width:340px){.plan-switch a,.plan-switch a:first-child{padding-left:.1rem;padding-right:.1rem;font-size:.92rem}}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   .build .c-water path{clip-path:none}.build g.c-shield,.build .c-disc{transform:none;opacity:1}.play .r-arc{stroke-dashoffset:0}

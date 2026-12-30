@@ -16,18 +16,29 @@ if(on){
 }
 TV.fit=function(p){Show.setting('fit',p);fit();window.dispatchEvent(new Event('resize'));};
 
+// ── The buttons are on screen before the scripts behind them have arrived. A press in between waits for them ──
+var ready=false,early=null;
+['click','change'].forEach(function(n){document.addEventListener(n,function(e){
+  if(ready||e.target.closest('a[href]'))return;
+  early=[e.target,n];e.preventDefault();e.stopImmediatePropagation();
+},true);});
+document.addEventListener('DOMContentLoaded',function(){
+  ready=true;
+  if(early)setTimeout(function(){if(early[0].isConnected)early[0].dispatchEvent(new MouseEvent(early[1],{bubbles:true,cancelable:true}));},0);
+});
+
 document.addEventListener('DOMContentLoaded',function(){
   // ── Back closes what is open instead of leaving the page ──
-  var armed=false,ignore=0,OPEN='.sheet-wrap,.stage:not(.play),.settings-drawer.open,.weight-modal.open';
+  var armed=false,ignore=0,gone=0,OPEN='.sheet-wrap,.stage:not(.play),.settings-drawer.open,.weight-modal.open';
   function top(){return document.querySelector(OPEN);}
   function check(){
     if(top()){if(!armed){armed=true;history.pushState({gym:1},'');}}
-    else if(armed){armed=false;ignore++;history.back();}
+    else if(armed){clearTimeout(gone);gone=setTimeout(function(){if(armed&&!top()){armed=false;ignore++;history.back();}},60);}      // unless something else opens right behind it
   }
   function close(back){
     var s=document.querySelector('.stage:not(.play)');
     if(s){if(window.Show&&Show.busy())Show.stop(back);else s.click();}
-    else if(document.querySelector('.sheet-wrap')&&window.Log)Log.closeSheet();
+    else if(document.querySelector('.sheet-wrap'))(window.Log||Who).closeSheet();
     else if(document.querySelector('.weight-modal.open'))closeWeight();
     else if(document.querySelector('.settings-drawer.open'))closeSettings();
   }

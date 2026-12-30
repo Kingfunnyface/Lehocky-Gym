@@ -12,6 +12,7 @@
 </head>
 <body>
 <div class="page page--connect"><main class="conn" id="conn"></main></div>
+<script src="who.js"></script>
 <script src="journal.js"></script>
 <script src="crest.js"></script>
 <script src="show.js"></script>
@@ -20,7 +21,8 @@
 <script>
 (function(){
 "use strict";
-var box=document.getElementById('conn'),$=function(id){return document.getElementById(id);},arrived=Sync.parse(location.hash)?location.hash:'';
+var box=document.getElementById('conn'),$=function(id){return document.getElementById(id);},arrived=Sync.parse(location.hash)?location.hash:'',joined=false;
+try{joined=!!sessionStorage.getItem('gym_joined');sessionStorage.removeItem('gym_joined');}catch(e){}
 if(location.hash)history.replaceState(null,'',location.pathname);           // the code never stays in the address bar
 var RULES=JSON.stringify({rules:{owner:{'.write':"data.exists() ? !newData.exists() && newData.parent().child('bye').val() === data.val() : newData.isString() && newData.val().length == 64"},bye:{'.write':"root.child('owner').exists() && newData.val() === root.child('owner').val()"},rooms:{$room:{'.read':"root.child('owner').val() === $room",'.write':"root.child('owner').val() === $room",items:{'.indexOn':['t'],$item:{'.validate':"newData.hasChildren(['t','c']) && newData.child('c').isString() && newData.child('c').val().length < 60000"}}}}}},null,2);
 var BACK='<a class="plain-btn" href="garage.html">Back to the gym</a>';
@@ -46,13 +48,38 @@ function setup(){
   $('cJoin').onclick=function(){if(Sync.parse($('cLink').value)){arrived=$('cLink').value;confirmJoin();}else $('cErr').textContent=WHY.link;};
 }
 function confirmJoin(){
-  var days={};Journal.all().forEach(function(x){days[x.d]=1;});var n=Object.keys(days).length;
+  var n=Journal.loggedDays();
   box.innerHTML='<section><h1>Connect this device to the gym?</h1><p class="lead">'+(n?'The '+n+(n===1?' day':' days')+' logged here '+(n===1?'is':'are')+' added to what the gym already has. Nothing is lost.':'It gets the gym\'s history and becomes a remote for the TV.')+'</p>'+
     '<div class="back-btns"><button type="button" class="plain-btn main" id="jTheirs">Connect</button>'+(n?'<button type="button" class="plain-btn" id="jMine">Connect and use this device\'s week</button>':'')+'<button type="button" class="plain-btn" id="jNo">Not now</button></div>'+
     (n?'<p>Connect follows the week and check-offs on the TV. Choose the second button if this device has the right ones.</p>':'')+'<p class="sheet-err" role="alert" id="cErr"></p></section>';
+  function wait(on){box.querySelectorAll('button').forEach(function(b){b.disabled=on;});}
+  function bad(e){wait(false);$('cErr').textContent=why(e);}
+  function join(mine,swap){
+    wait(true);
+    Sync.join(arrived,mine,swap).then(function(){
+      // People moved, and this page still has the first one's records open: it starts again as the right one
+      if(swap){try{sessionStorage.setItem('gym_joined',1);}catch(e){}Who.settled(function(){location.reload();});return;}
+      arrived='';connected(true);if(!n&&!TV.on&&Who.many()&&!Who.asked())Who.choose();      // a phone with nothing on it yet: whose is it?
+    },bad);
+  }
+  // Two histories are about to become one. First make sure they belong to the same people
   function go(mine){
-    box.querySelectorAll('button').forEach(function(b){b.disabled=true;});
-    Sync.join(arrived,mine).then(function(){arrived='';connected(true);},function(e){box.querySelectorAll('button').forEach(function(b){b.disabled=false;});$('cErr').textContent=why(e);});
+    var from=Who.about(Journal.snapshot());
+    if(Sync.same(arrived)||!Object.keys(from.on).some(function(id){return from.on[id];})){join(mine);return;}
+    wait(true);
+    Sync.peek(arrived).then(function(gym){
+      wait(false);
+      var to=Who.about(gym),ids=Who.mixed(from,to,true);
+      if(!ids.length){join(mine);return;}
+      Who.whose(ids,from,to,'on this device',function(moves,names){
+        if(!Object.keys(moves).some(function(id){return moves[id]!==id;})&&!Object.keys(names).length){Who.set(Who.me);join(mine);return;}
+        var who=localStorage.getItem('lehocky_who');
+        join(mine,{
+          on:function(){return Journal.adopt(Journal.remap(Journal.snapshot(),moves,names))&&Who.follow(moves);},
+          off:function(){if(who===null)localStorage.removeItem('lehocky_who');else localStorage.setItem('lehocky_who',who);}
+        });
+      });
+    }).catch(bad);
   }
   $('jTheirs').onclick=function(){go(false);};if($('jMine'))$('jMine').onclick=function(){go(true);};
   $('jNo').onclick=function(){arrived='';if(Sync.on())connected();else setup();};
@@ -96,7 +123,7 @@ function stat(){
 }
 document.addEventListener('gym:sync',stat);setInterval(stat,8000);
 if(!Sync.works())box.innerHTML='<section><h1>Connect phone and TV</h1><p class="lead">This browser can\'t lock your data, so it can\'t connect. Open the gym from its https address.</p>'+BACK+'</section>';
-else if(arrived)confirmJoin();else if(Sync.on())connected();else setup();
+else if(arrived)confirmJoin();else if(Sync.on())connected(joined);else setup();
 })();
 </script>
 </body>
