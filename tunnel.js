@@ -50,6 +50,98 @@ new MutationObserver(label).observe(start,{attributes:true,attributeFilter:['cla
 new MutationObserver(function(){setTimeout(label,0);}).observe(document.getElementById('workoutPanel'),{childList:true});
 
 // ── The tunnel, drawn. Every gate is an arch of moonlight on two shield posts over a line of water ──
+// Drawn by the graphics chip. The shapes are handed over once, and after that each frame is only a few numbers, which
+// leaves a TV stick's slow processor free. Where there is no such chip, Scene below paints the same thing by hand
+function glass(cv,clock){
+  var gl=cv.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});
+  if(!gl)return null;
+  var self={speed:.6,want:.6,lit:.5,kick:0,beat:null,dim:0,lost:null},GAP=.85,N=14,shade=0,W=0,H=0,s=0,last=0,run=0,key='',shape={},CREAM=[.961,.941,.882],JADE=[.561,.827,.69],WATER=[.424,.753,.769];
+  cv.addEventListener('webglcontextlost',function(e){e.preventDefault();if(self.lost)self.lost();});
+  var HEAD='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
+  function program(names,v,f){
+    var p=gl.createProgram();names.forEach(function(n,i){gl.bindAttribLocation(p,i,n);});[[gl.VERTEX_SHADER,'precision highp float;'+v],[gl.FRAGMENT_SHADER,HEAD+f]].forEach(function(q){var h=gl.createShader(q[0]);gl.shaderSource(h,q[1]);gl.compileShader(h);gl.attachShader(p,h);});
+    gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)&&!gl.isContextLost())throw new Error('tunnel: '+gl.getProgramInfoLog(p));
+    var u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS)||0;for(var i=0;i<n;i++){var a=gl.getActiveUniform(p,i).name;u[a]=gl.getUniformLocation(p,a);}
+    return {p:p,u:u};
+  }
+  function mesh(data,sizes){                                                         // sizes: how many numbers each attribute takes
+    var b=gl.createBuffer(),step=sizes.reduce(function(a,c){return a+c;},0);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+    return {b:b,n:data.length/step,use:function(){gl.bindBuffer(gl.ARRAY_BUFFER,b);var o=0;for(var i=0;i<4;i++){if(i<sizes.length){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,sizes[i],gl.FLOAT,false,step*4,o*4);o+=sizes[i];}else gl.disableVertexAttribArray(i);}}};
+  }
+  // The light at the far end. A pinch of noise keeps the dark from breaking into bands on a big screen
+  var sky=program(['a'],'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}',
+    'uniform vec2 c;uniform float r,dim,h;uniform vec3 k;void main(){vec2 q=gl_FragCoord.xy;float l=length(q-c),d=l/r;'+
+    'vec4 A=vec4(.961,.941,.882,k.x),B=vec4(.561,.827,.69,k.y),C=vec4(.247,.584,.608,k.z),D=vec4(.247,.584,.608,0.);'+
+    'vec4 m=d<.16?mix(A,B,d/.16):d<.48?mix(B,C,(d-.16)/.32):mix(C,D,min(1.,(d-.48)/.52));'+
+    'vec3 o=mix(vec3(.02,.051,.063),m.rgb,m.a);o*=1.-dim*(1.-smoothstep(.1,.62,l/h));'+
+    'o+=(fract(52.9829*fract(dot(q,vec2(.06711056,.00583715))))-.5)/200.;gl_FragColor=vec4(o,1.);}');
+  var full=mesh([-1,-1,3,-1,-1,3],[2]);
+  // Beams through the haze, soft at the edges
+  var ray=program(['a'],'attribute vec2 a;uniform float turn,far,asp;varying float v,l;void main(){float j=a.x,w=a.y;v=w;l=abs(w);float t=turn+j*.698+sin(j*2.3+turn*2.)*.16+w*(.05+.035*sin(j*1.7))*1.5;'+
+    'gl_Position=vec4(cos(t)*far*2./asp*l,.2-sin(t)*far*2.*l,0.,1.);}',
+    'uniform float a;varying float v,l;void main(){float e=l>.001?abs(v)/l:0.;gl_FragColor=vec4(vec3(.561,.827,.69)*a*(1.-e*e)*(1.-.45*l),1.);}');
+  var rays=mesh([].concat.apply([],[0,1,2,3,4,5,6,7,8].map(function(j){return [j,0,j,-1,j,1];})),[2]);
+  // One gate: its glow, its line, the floor under it and the strips to the next. dz is how far behind the gate a point lies
+  var gate=program(['p','e','c'],'attribute vec3 p;attribute vec3 e;attribute vec4 c;uniform float z,asp;uniform vec2 a;varying vec3 col;varying float d,w;varying vec2 k;'+
+    'void main(){float q=max(.05,z+p.z);gl_Position=vec4(p.x*2./asp,.2*q-2.*p.y,0.,q);col=c.rgb;d=e.x;w=e.y;k=vec2(c.a*mix(a.x,a.y,e.z),q);}',
+    'uniform float px;varying vec3 col;varying float d,w;varying vec2 k;void main(){float o=k.y*px,x=abs(d);'+
+    'float hot=clamp((w-x)/o+.5,0.,1.)*min(1.,2.*w/o),in_=clamp((w*.35-x)/o+.5,0.,1.)*min(1.,.7*w/o),g=max(0.,1.-x/.066);g=w>.004?g*g*g*.6:0.;'+
+    'gl_FragColor=vec4((col*(hot+g)+vec3(in_*.45))*k.x,1.);}');
+  // Specks rushing past
+  var dash=program(['a','c'],'attribute vec4 a;attribute vec3 c;uniform float run,far,asp,on,fast;varying vec4 col;varying float v;void main(){float f=a.y+run*a.z,p=fract(f),t=a.x+floor(f)*2.4,'+
+    'r0=pow(p,2.4)*far*.75,r=a.w<0.?r0:r0*(1.08+.3*fast),sd=abs(a.w)<1.5?1.:-1.;v=sd;vec2 n=vec2(cos(t),sin(t)*.8);vec2 q=n*r+normalize(vec2(-n.y,n.x))*sd*(.0008+p*.0026);'+
+    'gl_Position=vec4(q.x*2./asp,.2-q.y*2.,0.,1.);col=vec4(c,.75*on*p);}','varying vec4 col;varying float v;void main(){gl_FragColor=vec4(col.rgb*col.a*(1.-v*v*v*v),1.);}');
+  var bits=[];for(var i=0;i<44;i++){var a0=Math.random()*6.283,p0=Math.random(),w0=.5+Math.random()*1.4,cc=[CREAM,JADE,WATER][i%3];[-1,-2,1,1,-2,2].forEach(function(q){bits.push(a0,p0,w0,q,cc[0],cc[1],cc[2]);});}
+  bits=mesh(bits,[4,3]);
+  var veil=program(['a'],'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}','uniform vec4 c;void main(){gl_FragColor=c;}');
+  function build(asp){                                                                // the same proportions as Scene
+    var tall=asp<1,hw=tall?asp*.42:asp*.33,rise=tall?asp*.42:.4,sp=tall?-.05:-.03,fy=tall?.26:.36,o=[],G=.066;
+    function quad(A,B){[A[0],A[1],B[0],B[0],A[1],B[1]].forEach(function(v){o.push.apply(o,v);});}
+    function line(pts,shut){                                                           // points: x, y, colour. Draws it, and again lying on the wet floor
+      [0,1].forEach(function(wet){
+        var prev=null;pts.forEach(function(p,i){
+          var a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.sqrt(dx*dx+dy*dy)||1,nx=-dy/l,ny=dx/l;
+          var e=[-1,1].map(function(q){var x=p[0]+nx*q*G,y=p[1]+ny*q*G;if(wet)y=fy+(fy-y)*.55;return [x,y,0,q*G,.0065,wet,p[2][0],p[2][1],p[2][2],1];});
+          if(prev)quad(prev,e);prev=e;
+        });
+      });
+    }
+    var arch=[[-hw,fy,CREAM],[-hw,sp+.06,CREAM]],q;for(q=0;q<=26;q++){var t=Math.PI*(1+q/26);arch.push([Math.cos(t)*hw,sp+Math.sin(t)*rise,JADE]);}arch.push([hw,sp+.06,CREAM],[hw,fy,CREAM]);
+    line(arch);line([[-hw,fy,WATER],[hw,fy,WATER]]);
+    [[-hw,sp,CREAM],[hw,sp,CREAM],[-hw,fy,WATER],[hw,fy,WATER]].concat([-.78,0,.78].map(function(o){return [Math.sin(o)*hw,sp-Math.cos(o)*rise,JADE];})).forEach(function(p){
+      var l=Math.sqrt(p[0]*p[0]+p[1]*p[1]),nx=-p[1]/l,ny=p[0]/l;
+      quad.apply(null,[.2,.75].map(function(f){return [-1,1].map(function(q){return [p[0]+nx*q*.006,p[1]+ny*q*.006,GAP*f,q*.006,.003,0,p[2][0],p[2][1],p[2][2],.8];});}));
+    });
+    if(shape.b)gl.deleteBuffer(shape.b);shape=mesh(o,[3,3,4]);
+  }
+  self.size=function(w,h){W=cv.width=w;H=cv.height=h;gl.viewport(0,0,W,H);if(key!==(W/H).toFixed(3)){key=(W/H).toFixed(3);build(W/H);}};
+  self.draw=function(t,flash){
+    if(gl.isContextLost()||!H)return;
+    var dt=Math.min(.1,Math.max(0,t-last)),asp=W/H,far=Math.max(1,asp),L=self.lit,j;last=t;
+    self.speed+=(self.want-self.speed)*Math.min(1,dt*1.6);if(!calm)s+=self.speed*dt;
+    self.kick=Math.max(0,self.kick-dt*2.2);var hit=calm?0:self.kick;shade+=(self.dim-shade)*Math.min(1,dt*6);
+    gl.disable(gl.BLEND);gl.useProgram(sky.p);full.use();
+    gl.uniform2f(sky.u.c,W/2,H*.6);gl.uniform1f(sky.u.r,H*far*(.28+.34*L+.08*hit));gl.uniform1f(sky.u.h,H);gl.uniform1f(sky.u.dim,shade);gl.uniform3f(sky.u.k,Math.min(1,.2+.6*L+.2*hit),.12+.34*L+.12*hit,.08+.24*L+.1*hit);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+    gl.useProgram(ray.p);rays.use();gl.uniform1f(ray.u.turn,calm?0:t*.11);gl.uniform1f(ray.u.far,far*1.05);gl.uniform1f(ray.u.asp,asp);gl.uniform1f(ray.u.a,(.02+.05*L+.05*hit)*1.6);gl.drawArrays(gl.TRIANGLES,0,rays.n);
+    gl.useProgram(gate.p);shape.use();gl.uniform1f(gate.u.asp,asp);gl.uniform1f(gate.u.px,1/H);
+    var beat=self.beat?self.beat():clock()*1.2,first=Math.floor(s/GAP);
+    for(j=N;j>=0;j--){
+      var id=first+j+1,z=id*GAP-s+.1,deep=Math.min(1,(N*GAP-z)/3),near=Math.min(1,Math.max(0,(z-.3)/.4));
+      if(z<.3||deep<=0)continue;
+      // light runs down the tunnel towards you, one gate per beat
+      var p=((beat+id*.25)%1+1)%1,on=Math.min(1,(.34+.66*Math.exp(-p*3)+.5*hit)*(.5+.6*L))*deep*near;
+      gl.uniform1f(gate.u.z,z);gl.uniform2f(gate.u.a,on,on*.3*Math.min(1,Math.max(0,(6-z)/2)));gl.drawArrays(gl.TRIANGLES,0,shape.n);
+    }
+    var fast=calm?0:Math.max(0,Math.min(1,(self.speed-1.4)/3));run+=dt*(.35+self.speed*.22);
+    if(fast>0){gl.useProgram(dash.p);bits.use();gl.uniform1f(dash.u.run,run);gl.uniform1f(dash.u.far,far);gl.uniform1f(dash.u.asp,asp);gl.uniform1f(dash.u.on,fast);gl.uniform1f(dash.u.fast,fast);gl.drawArrays(gl.TRIANGLES,0,bits.n);}
+    if(flash>0){gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(veil.p);full.use();gl.uniform4f(veil.u.c,.918,.969,.902,flash);gl.drawArrays(gl.TRIANGLES,0,3);}
+  };
+  self.stop=function(){self.lost=null;var e=gl.getExtension('WEBGL_lose_context');if(e)e.loseContext();};
+  return self;
+}
+// The same, painted by hand
 function Scene(clock){
   var self=this,GAP=.85,s=0,last=0,streaks=[],i,key='',art=null,G={},CREAM='245,240,225',JADE='143,211,176',WATER='108,192,196';
   this.speed=.6;this.want=.6;this.lit=.5;this.kick=0;this.beat=null;
@@ -137,8 +229,16 @@ function run(){
     var mute=!ctx||Show.setting('voice')===0,awake=mute,blocked=0,used=[];
     var clock=function(){return phase==='load'?(performance.now()-opened)/1000:on?ctx.currentTime-t0:(performance.now()-t0)/1000;};
     document.dispatchEvent(new CustomEvent('gym:tunnel'));                        // keeps the screen on
-    var scene=new Scene(clock);
-    n.scene=scene.draw;n.horizon=.76;if(t.rest){scene.want=scene.speed=.3;scene.lit=.4;}
+    var scene=null,cv=document.createElement('canvas');cv.className='glass';
+    try{scene=glass(cv,clock);}catch(e){console.warn(e);}
+    if(scene){
+      o.el.insertBefore(cv,o.el.firstChild);o.el.classList.add('gl');n.dive(scene);
+      scene.lost=function(){                                                     // the graphics chip let go of it: carry on by hand
+        var was=scene;scene=new Scene(clock);['speed','want','lit','kick','beat'].forEach(function(k){scene[k]=was[k];});
+        n.dive(null);n.scene=scene.draw;cv.remove();o.el.classList.remove('gl');
+      };
+    }else{scene=new Scene(clock);n.scene=scene.draw;}
+    n.horizon=.76;if(t.rest){scene.want=scene.speed=.3;scene.lit=.4;}
     box.innerHTML='<div class="tn-crest"></div><div class="tn-shade"></div><div class="tn-num" aria-hidden="true"></div><div class="tn-say"></div><p class="tn-by"></p>';
     var say=box.querySelector('.tn-say'),by=box.querySelector('.tn-by'),num=box.querySelector('.tn-num'),far=box.querySelector('.tn-crest');
     if(window.Crest)far.appendChild(Crest.mark());
@@ -179,7 +279,7 @@ function run(){
     }
     function countdown(at,level,tone){                                    // at: when "ten" is said, on the tunnel's own clock
       go=at+COUNT;
-      plan.push([at-.25,function(){phase='count';say.innerHTML='';by.textContent='';o.el.classList.add('counting');scene.want=2.2;scene.beat=function(){return clock()-at;};}]);
+      plan.push([at-.25,function(){phase='count';say.innerHTML='';by.textContent='';o.el.classList.add('counting');scene.want=2.2;scene.dim=.5;scene.beat=function(){return clock()-at;};soon();}]);
       for(var i=0;i<COUNT;i++)(function(i){plan.push([at+i,function(){
         num.innerHTML='<b>'+(COUNT-i)+'</b>';scene.lit=.55+.05*i;scene.kick=1;scene.want=2.4+i*.6;
       }]);})(i);
@@ -202,8 +302,13 @@ function run(){
       countdown(at,.34,900);
     }
     // Go: the light takes the screen, the crest lands, the workout starts
+    function soon(){                                                                // painted ahead of time, out of sight, so the go has nothing left to do but show it
+      if(!window.Crest||box.querySelector('.n-soon'))return;
+      var d=document.createElement('div');d.className='n-soon';d.appendChild(Crest.svg('solid'));box.appendChild(d);
+    }
     function crest(){
-      box.innerHTML=window.Crest?'<div class="n-crest"></div>':'';if(window.Crest)box.querySelector('.n-crest').appendChild(Crest.svg('solid'));
+      soon();var d=box.querySelector('.n-soon');
+      [].slice.call(box.children).forEach(function(e){if(e!==d)e.remove();});if(d)d.className='n-crest';
     }
     function pound(){                                                                  // every beat, or every other one when the song is faster than two and a half a second
       var step=60/t.bpm*(t.bpm>145?2:1);o.el.style.setProperty('--beat',step+'s');o.el.classList.add('pound');
@@ -211,7 +316,7 @@ function run(){
       for(var q=step;q<2.6;q+=step)plan.push([go+q,function(){scene.kick=.85;}]);
     }
     function out(){
-      phase='go';o.el.classList.remove('counting');crest();scene.lit=1;scene.want=5.5;if(!calm){n.flash=.85;o.el.classList.add('boom');if(on&&file[1])pound();}
+      phase='go';o.el.classList.remove('counting');crest();scene.lit=1;scene.dim=0;scene.want=5.5;if(!calm){n.flash=.85;o.el.classList.add('boom');if(on&&file[1])pound();}
       Start.enter();tail=on&&file[1]?file[1].duration-t.drop:0;
       plan.push([go+2.7,function(){end();}]);
     }

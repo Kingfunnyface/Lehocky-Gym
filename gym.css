@@ -420,15 +420,23 @@ a.drawer-btn{display:flex;align-items:center;justify-content:center;text-decorat
 .stage.night.open{background:transparent;pointer-events:none}
 .stage .night-cv,.stage .spray{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .stage.night .words{position:absolute;inset:0}
-.boom .night-cv{animation:boom .45s cubic-bezier(.2,.8,.3,1)}
+.glass{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.gl .night-cv{display:none}      /* the tunnel, drawn by the graphics chip */
+.stage.open>:not(.n-sea){display:none}
+/* the water that ends each of them */
+.stage.night .n-sea{position:absolute;left:0;right:0;top:0;height:125vh;background:linear-gradient(#2b727a,#1f5a62 12%,#0f343b);will-change:transform;pointer-events:none;transform:translateY(110vh)}
+.n-sea svg{position:absolute;left:0;bottom:calc(100% - 1px);width:200%;height:6vh;display:block;fill:#2b727a;animation:drift 2.2s linear infinite;will-change:transform}
+.n-sea .foam{fill:none;stroke:rgba(245,240,225,.75);stroke-width:.4vh;vector-effect:non-scaling-stroke}
+.n-sea .back{position:absolute;left:0;right:0;bottom:100%;height:9vh;opacity:.55}.n-sea .back svg{bottom:0;height:9vh;fill:#3f959b;animation-duration:3.1s;animation-direction:reverse}.n-sea .back .foam{display:none}
+.boom .night-cv,.boom .glass{animation:boom .45s cubic-bezier(.2,.8,.3,1)}
 @keyframes boom{0%{transform:scale(1.06)}30%{transform:scale(1.02) translate(.6%,-.5%)}60%{transform:scale(1.01) translate(-.4%,.3%)}}
 /* the mark stands above, everything else on the waterline (66% down) */
 .stage.night .n-mark{position:absolute;left:0;right:0;top:4.5%;height:35%;display:flex;justify-content:center;pointer-events:none}
-.n-mark .crest,.n-crest .crest,.k-crest .crest{width:auto;height:100%;aspect-ratio:1}.stage.open .n-mark{display:none}
+.n-mark .crest,.n-crest .crest,.k-crest .crest{width:auto;height:100%;aspect-ratio:1}
 .stage.night .n-mark.small{top:3%;height:20%}
 .solid .r-back{fill:var(--night)}
-.n-crest{position:absolute;left:0;right:0;top:50%;height:min(82vh,92vw);transform:translateY(-50%);display:flex;justify-content:center}
-.n-crest .crest{aspect-ratio:1120/1140;animation:slam .42s cubic-bezier(.2,.9,.3,1) both}
+.n-crest,.n-soon{position:absolute;left:0;right:0;top:50%;height:min(82vh,92vw);transform:translateY(-50%);display:flex;justify-content:center}
+.n-soon .crest,.n-crest .crest{aspect-ratio:1120/1140;height:100%;width:auto;will-change:transform}.n-crest .crest{animation:slam .42s cubic-bezier(.2,.9,.3,1) both}
+.n-soon{opacity:.004;will-change:transform,opacity}.n-crest .c-water,.n-soon .c-water{animation:none}      /* water moving inside the crest repaints all of it, every frame */
 @keyframes slam{from{opacity:0;transform:scale(1.7)}}
 .pound .n-crest{animation:pound var(--beat) var(--beat) cubic-bezier(.1,.7,.3,1) infinite}
 @keyframes pound{0%{transform:translateY(-50%) scale(1.07)}100%{transform:translateY(-50%)}}
@@ -446,6 +454,9 @@ a.drawer-btn{display:flex;align-items:center;justify-content:center;text-decorat
 .tn-by.ask{font-weight:800;font-size:min(4.6vh,5vw);color:var(--moon)}
 .tn-num{position:absolute;left:0;right:0;top:46%;height:0;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
 .tn-num b{font-weight:900;font-stretch:125%;font-size:min(74vh,52vw);line-height:.8;letter-spacing:-.06em;color:var(--moon);text-shadow:0 0 .12em rgba(5,13,16,.7);animation:rush 1s linear both}
+/* a big soft shadow is slow to paint on a TV stick, and there is a new one with every line and number */
+.gl .tn-say b{text-shadow:0 .03em 0 rgba(5,13,16,.6)}.gl .tn-num b{text-shadow:none}
+.gl .tn-say b,.gl .tn-say span,.gl .tn-num b{will-change:transform,opacity}
 @keyframes rush{0%{opacity:0;transform:scale(.25)}14%{opacity:1;transform:scale(.94)}72%{opacity:1;transform:scale(1.04)}100%{opacity:0;transform:scale(1.7)}}
 .calm-crest .n-crest .crest{animation:fade 1.6s both}.calm-crest .n-crest .crest{opacity:0}
 /* takeover: the thing itself stands on the waterline, under the mark */
