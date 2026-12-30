@@ -3,7 +3,7 @@
    Dumbbells count as the number that was logged. Holds and carries are left out. */
 (function(){
 "use strict";
-var J=window.Journal,hushed=false;
+var J=window.Journal,hushed=false,TOP=Who.key('top');      // which one was passed last, for each person
 /* key, words after "You've moved", short name, pounds */
 var THINGS=[
   ['piano','a concert grand piano','Concert grand piano',990],
@@ -41,18 +41,18 @@ window.Moved={quiet:function(){hushed=true;},things:THINGS,pounds:pounds,total:t
 
 // ── Passing one stops the show ──
 if(!window.Show)return;
-var before=total(),top=Show.setting('top');
-if(top===undefined||!before){top=passed(before);Show.setting('top',top);}
+var before=total(),top=Show.setting(TOP);
+if(top===undefined||!before){top=passed(before);Show.setting(TOP,top);}
 var timer;
 function check(){
   clearTimeout(timer);
   if(document.querySelector('.sheet-wrap')){timer=setTimeout(check,600);return;}   // let the set be logged first
   var now=total(),n=passed(now);
-  if(!now)Show.setting('top',0);
-  top=Show.setting('top')||0;
-  if(hushed){hushed=false;top=n;Show.setting('top',n);}         // a whole history just arrived: nothing new was lifted
+  if(!now)Show.setting(TOP,0);
+  top=Show.setting(TOP)||0;
+  if(hushed){hushed=false;top=n;Show.setting(TOP,n);}         // a whole history just arrived: nothing new was lifted
   if(n>top){
-    Show.setting('top',n);
+    Show.setting(TOP,n);
     var t=THINGS[n-1],up=THINGS[n],away=window.Sync&&Sync.tvElsewhere();
     Show.takeover({art:t.key,big:"You've moved "+t.phrase,count:[Math.min(before,t.lb),now],note:up?'Next: '+up.name.replace(/^[A-Z](?=[a-z])/,function(c){return c.toLowerCase();}).replace(/^t\. rex/,'T. rex').replace(/^(african|space|saturn|statue|eiffel|big)/,function(c){return c.charAt(0).toUpperCase()+c.slice(1);})+', '+lb(up.lb-now)+' to go':'There is nothing left on the list.',say:away?null:['m-'+t.key]});
   }

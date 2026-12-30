@@ -190,6 +190,7 @@
 </div>
 <div class="mini-timer" id="miniTimer"><button type="button" class="mt-time" id="miniTime" aria-label="Go to the timer"></button><button type="button" class="mt-btn" id="miniStop">Pause</button></div>
 
+<script src="who.js"></script>
 <script src="journal.js"></script>
 <script>
 const HYROX_PROGRAM = {
@@ -489,8 +490,8 @@ const QUOTES = [
 
 var state = {week:1, day:null, done:{}, skipped:{}, programStart:null, notesOpen:{}, weekOverride:false, raceDate:null};
 
-function saveState(){try{localStorage.setItem('lehocky_hyrox',JSON.stringify({week:state.week,weekOverride:state.weekOverride,done:state.done,skipped:state.skipped,programStart:state.programStart,raceDate:state.raceDate}));}catch(e){}}
-function loadState(){try{var s=localStorage.getItem('lehocky_hyrox');return s?JSON.parse(s):null;}catch(e){return null;}}
+function saveState(){try{localStorage.setItem(Who.key('lehocky_hyrox'),JSON.stringify({week:state.week,weekOverride:state.weekOverride,done:state.done,skipped:state.skipped,programStart:state.programStart,raceDate:state.raceDate}));}catch(e){}}
+function loadState(){try{var s=localStorage.getItem(Who.key('lehocky_hyrox'));return s?JSON.parse(s):null;}catch(e){return null;}}
 
 function getToday(){return JS_TO_KEY[new Date().getDay()];}
 function parseLocalDate(str){
@@ -524,6 +525,9 @@ setInterval(updateClock,1000);updateClock();
 function updateCountdown(){
   var now=new Date(),RACE=getRaceDate(),diff=RACE-now;
   var lbl=document.getElementById('cdRaceDate');
+  if(Who.me!=='ring'&&!state.raceDate){                             // the race built into this plan is one person's
+    if(lbl)lbl.textContent='Racing? Set your race date in Settings.';document.getElementById('cdBlocks').style.display='none';return;
+  }
   if(lbl){
     var wksOut=Math.ceil(diff/(7*24*3600*1000));
     lbl.textContent=RACE.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+' race, '+wksOut+' week'+(wksOut===1?'':'s')+' out';
@@ -633,7 +637,7 @@ function resetProgram(){
   if(!confirm('Go back to week 1? Checked-off days are cleared. Everything in History is kept.'))return;
   Journal.newRun('hyrox');
   state.programStart=null;state.weekOverride=false;state.week=1;state.done={};state.skipped={};
-  try{localStorage.removeItem('lehocky_hyrox');}catch(e){}
+  try{localStorage.removeItem(Who.key('lehocky_hyrox'));}catch(e){}
   var sm=document.getElementById('startMonth'),sd=document.getElementById('startDay'),sy=document.getElementById('startYear');
   if(sm)sm.value='';if(sd)sd.value='';if(sy)sy.value='';
   saveState();renderAll();
@@ -720,7 +724,7 @@ function renderPhase(){
   var ph=getPhase(state.week),pwk=getPhaseWeek(state.week);
   var phColors=['','var(--f-color)','var(--b-color)'];
   var phNames=['','Phase 1','Phase 2'];
-  document.getElementById('phaseDropLabel').textContent=phNames[ph]+', week '+pwk;
+  document.getElementById('phaseDropLabel').innerHTML='<span class="ph-name">'+phNames[ph]+', </span><span class="ph-week">week '+pwk+'</span>';
   document.getElementById('phDotSm').style.background=phColors[ph];
   document.getElementById('skipBtn').textContent=skipLabel();
 }

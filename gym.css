@@ -559,7 +559,21 @@ button.fam-row:hover{background:var(--panel)}
 .fam-row b{flex:1;font-weight:800;font-size:calc(1.75rem*var(--tx,1));overflow-wrap:anywhere}.fam-row span{color:var(--mute);white-space:nowrap}
 .fam-row svg{flex:none;width:3.2rem;height:3.2rem;overflow:visible}.fam-row svg *{fill:none;stroke:var(--c);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;opacity:.75;transition:fill .6s,opacity .6s}
 .fam-row[aria-pressed=true] svg *{fill:var(--c);opacity:1}.fam-row[aria-pressed=true] svg .st{fill:none;stroke-width:5}.fam-row[aria-pressed=true] span{color:var(--moon);font-weight:700}
+.draw-note{color:var(--mute);font-size:1rem;margin-top:.5rem}
 .fam-row[data-spare]{opacity:.6}
+/* ── Who's working out ── */
+.who-btn{max-width:13rem;font-weight:700}.who-btn span{overflow:hidden;text-overflow:ellipsis}
+.who-btn svg{flex:none;width:1.35em;height:1.35em;overflow:visible}.who-btn svg *,.who-form svg *{fill:var(--c);stroke:var(--c);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.who-btn svg .st,.who-form svg .st{fill:none;stroke-width:4.5}
+.ph-week{display:inline-block}
+.who-rows{margin-top:1rem;border-top:1px solid var(--line)}.who-rows .fam-row{padding:.5rem 1rem}.who-rows .fam-row span{white-space:normal;text-align:right}
+.who-rows .fam-row[aria-pressed=true]{background:var(--card)}.who-rows .fam-row:not([aria-pressed]) b{font-weight:700}
+.who-form{display:flex;flex-wrap:wrap;gap:1rem 1.4rem;margin-top:1rem}.who-form>label{flex:1 1 16rem;display:flex;flex-direction:column;gap:.35rem;font-weight:700;font-size:calc(1.15rem*var(--tx,1))}
+.who-form>label input{min-height:3.4rem;padding:0 1rem;background:var(--night);border:1px solid #58757a;border-radius:.6rem;font-weight:700;font-size:calc(1.35rem*var(--tx,1))}
+.who-form fieldset{flex:1 1 100%;border:0;padding:0;margin:0;min-width:0}.who-form legend{font-weight:700;font-size:calc(1.15rem*var(--tx,1));padding:0 0 .35rem}.who-form fieldset div{display:flex;flex-wrap:wrap;gap:.6rem}
+.who-form fieldset label{position:relative;flex:1 1 8rem;display:flex;align-items:center;justify-content:center;gap:.6rem;min-height:3.6rem;padding:.3rem .8rem;border:1px solid #58757a;border-radius:.6rem;font-weight:700;font-size:calc(1.2rem*var(--tx,1));cursor:pointer}
+.who-form fieldset input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.who-form fieldset svg{width:1.6em;height:1.6em;flex:none;overflow:visible}
+.who-form fieldset label:has(input:checked){background:var(--card);border-color:var(--moon);box-shadow:inset 0 0 0 1px var(--moon)}.who-form fieldset label:has(input:focus-visible){outline:.2rem solid var(--lamp);outline-offset:.15rem}
+.who-form .sheet-err,.who-form .sheet-foot{flex:1 1 100%;margin-top:0}
 .p-moon{--c:#8fd3b0}.p-shield{--c:#f5f0e1}.p-water{--c:#6cc0c4}.p-joy{--c:#ffb54a}.p-ring{--c:#c9d6d1}
 .fam-row.edit span{flex:0 0 5.5rem;font-weight:700;color:var(--moon);font-size:calc(1.25rem*var(--tx,1))}
 .fam-row.edit input,.big-in input{flex:1;min-width:0;min-height:3.2rem;padding:0 1rem;background:var(--night);border:1px solid #58757a;border-radius:.6rem;font-weight:700;font-size:calc(1.35rem*var(--tx,1))}
@@ -602,6 +616,7 @@ button.fam-row:hover{background:var(--panel)}
 .tv .plan-switch a{font-size:1.45rem;padding:.4rem .7rem}.tv .icon-btn,.tv .phase-dropdown-btn,.tv .phase-dd-btn{font-size:1.32rem;padding:.35rem .8rem}
 .tv .dl{font-size:1.65rem}.tv .dt,.tv .dtype{font-size:1.36rem}.tv .day-btn{padding:.45rem .6rem .5rem}
 .tv .page:not(.timer-sm) .plan-switch a{font-size:1.34rem;padding:.4rem .42rem}.tv .page:not(.timer-sm) .plan-switch a:first-child{padding-left:0}.tv .page:not(.timer-sm) .top-bar{gap:.45rem}
+.tv .page:not(.timer-sm) .ph-name{display:none}.tv .page:not(.timer-sm) .ph-week::first-letter{text-transform:uppercase}.tv .page:not(.timer-sm) .who-btn{max-width:9.4rem}
 .tv .page:not(.timer-sm) .icon-btn,.tv .page:not(.timer-sm) .phase-dropdown-btn,.tv .page:not(.timer-sm) .phase-dd-btn{font-size:1.25rem;padding:.35rem .6rem}
 .tv .page:not(.timer-sm) .dtype{font-size:1.22rem}.tv .page:not(.timer-sm) .day-btn{padding-left:.4rem;padding-right:.3rem}
 .tv .crest-btn{width:11.4rem;height:11.4rem}.tv .quote-bar{font-size:1.32rem;padding:.2rem 1.8rem .7rem;align-items:center}.tv .quote-bar b{font-size:1.5rem}.tv .ticker{font-size:1.75rem;line-height:1.25}
@@ -676,6 +691,9 @@ button.fam-row:hover{background:var(--panel)}
   .icon-btn,.phase-dropdown-btn,.phase-dd-btn{min-height:44px;padding:.3rem .7rem;font-size:.95rem}
   .phase-dropdown-wrap,.phase-dd-wrap{flex:1 1 8rem}
   .phase-dropdown-btn,.phase-dd-btn{width:100%;overflow:hidden}
+  .crest-btn{order:-2}.who-btn{order:-1;margin-left:auto;max-width:14rem}      /* beside the crest, where there is room */
+  .who-rows .fam-row{display:grid;grid-template-columns:auto 1fr;gap:0 1rem;align-content:center;padding:.6rem .8rem}.who-rows .fam-row svg{grid-row:1/3}.who-rows .fam-row b{align-self:end}.who-rows .fam-row span{text-align:left;grid-column:2}
+  .who-rows [data-plan]{grid-template-columns:1fr}.who-rows [data-plan] span{grid-column:1}
   .phase-dropdown{left:0;right:auto}
   .day-nav{flex:1 1 100%;gap:.2rem}
   .day-btn{min-height:50px;padding:.35rem .1rem;text-align:center}

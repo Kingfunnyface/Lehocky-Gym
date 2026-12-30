@@ -17,18 +17,18 @@ function change(fn){
   document.dispatchEvent(new CustomEvent('gym:family'));return true;
 }
 function today(){return J.dayStr(new Date());}
-// The ring lights by itself when a workout is logged
-function trained(d){return J.all('day').some(function(x){return x.d===d&&x.done>0;});}
-function lit(d){var o={},f=read().d[d]||{};PARTS.forEach(function(p){if(f[p])o[p]=1;});if(trained(d))o.ring=1;return o;}
+// A part lights by itself when its person logs a workout
+function trained(d,p){return (p==='ring'||Who.has(p))&&!!J.trained(p)[d];}
+function lit(d){var o={},f=read().d[d]||{};PARTS.forEach(function(p){if(f[p]||trained(d,p))o[p]=1;});return o;}
 // Everyone with a name counts, and the ring always does. With no names yet, all five count
 function team(){var n=read().n,t=PARTS.filter(function(p){return p==='ring'||n[p];});return t.length>1?t:PARTS;}
 function whole(d){var l=lit(d);return team().every(function(p){return l[p];});}
 function toggle(p){
   var d=today(),was=lit(d)[p];
-  if(p==='ring'&&trained(d))return false;
+  if(trained(d,p))return false;
   return change(function(f){f.d[d]=f.d[d]||{};if(was)delete f.d[d][p];else f.d[d][p]=1;});
 }
-function count(){var f=read(),days={};Object.keys(f.d).forEach(function(d){days[d]=1;});return Object.keys(days).filter(whole).length;}
+function count(){var f=read(),days={};Object.keys(f.d).concat(Object.keys(J.trained('ring'))).forEach(function(d){days[d]=1;});return Object.keys(days).filter(whole).length;}
 function line(){
   var n=team().filter(function(p){return lit(today())[p];}).length;
   return whole(today())?'everyone has moved today':Object.keys(read().n).length&&n?n+' of '+team().length+' have moved today':'';

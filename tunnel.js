@@ -69,12 +69,13 @@ function glass(cv,clock){
     return {b:b,n:data.length/step,use:function(){gl.bindBuffer(gl.ARRAY_BUFFER,b);var o=0;for(var i=0;i<4;i++){if(i<sizes.length){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,sizes[i],gl.FLOAT,false,step*4,o*4);o+=sizes[i];}else gl.disableVertexAttribArray(i);}}};
   }
   // The light at the far end. A pinch of noise keeps the dark from breaking into bands on a big screen
-  var sky=program(['a'],'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}',
-    'uniform vec2 c;uniform float r,dim,h;uniform vec3 k;void main(){vec2 q=gl_FragCoord.xy;float l=length(q-c),d=l/r;'+
+  // Worked out in screen heights, not dots: older TV chips can't square big numbers
+  var sky=program(['a'],'attribute vec2 a;uniform vec2 c;uniform float asp;varying vec2 v;void main(){v=vec2(a.x*.5*asp,a.y*.5+.5)-c;gl_Position=vec4(a,0.,1.);}',
+    'uniform float r,dim;uniform vec3 k;varying vec2 v;void main(){float l=length(v),d=l/r;'+
     'vec4 A=vec4(.961,.941,.882,k.x),B=vec4(.561,.827,.69,k.y),C=vec4(.247,.584,.608,k.z),D=vec4(.247,.584,.608,0.);'+
     'vec4 m=d<.16?mix(A,B,d/.16):d<.48?mix(B,C,(d-.16)/.32):mix(C,D,min(1.,(d-.48)/.52));'+
-    'vec3 o=mix(vec3(.02,.051,.063),m.rgb,m.a);o*=1.-dim*(1.-smoothstep(.1,.62,l/h));'+
-    'o+=(fract(52.9829*fract(dot(q,vec2(.06711056,.00583715))))-.5)/200.;gl_FragColor=vec4(o,1.);}');
+    'vec3 o=mix(vec3(.02,.051,.063),m.rgb,m.a);o*=1.-dim*(1.-smoothstep(.1,.62,l));'+
+    'o+=(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/200.;gl_FragColor=vec4(o,1.);}');
   var full=mesh([-1,-1,3,-1,-1,3],[2]);
   // Beams through the haze, soft at the edges
   var ray=program(['a'],'attribute vec2 a;uniform float turn,far,asp;varying float v,l;void main(){float j=a.x,w=a.y;v=w;l=abs(w);float t=turn+j*.698+sin(j*2.3+turn*2.)*.16+w*(.05+.035*sin(j*1.7))*1.5;'+
@@ -106,7 +107,7 @@ function glass(cv,clock){
         });
       });
     }
-    var arch=[[-hw,fy,CREAM],[-hw,sp+.06,CREAM]],q;for(q=0;q<=26;q++){var t=Math.PI*(1+q/26);arch.push([Math.cos(t)*hw,sp+Math.sin(t)*rise,JADE]);}arch.push([hw,sp+.06,CREAM],[hw,fy,CREAM]);
+    var arch=[[-hw,fy,CREAM],[-hw,sp+.06,CREAM]],q;for(q=0;q<=56;q++){var t=Math.PI*(1+q/56);arch.push([Math.cos(t)*hw,sp+Math.sin(t)*rise,JADE]);}arch.push([hw,sp+.06,CREAM],[hw,fy,CREAM]);
     line(arch);line([[-hw,fy,WATER],[hw,fy,WATER]]);
     [[-hw,sp,CREAM],[hw,sp,CREAM],[-hw,fy,WATER],[hw,fy,WATER]].concat([-.78,0,.78].map(function(o){return [Math.sin(o)*hw,sp-Math.cos(o)*rise,JADE];})).forEach(function(p){
       var l=Math.sqrt(p[0]*p[0]+p[1]*p[1]),nx=-p[1]/l,ny=p[0]/l;
@@ -121,7 +122,7 @@ function glass(cv,clock){
     self.speed+=(self.want-self.speed)*Math.min(1,dt*1.6);if(!calm)s+=self.speed*dt;
     self.kick=Math.max(0,self.kick-dt*2.2);var hit=calm?0:self.kick;shade+=(self.dim-shade)*Math.min(1,dt*6);
     gl.disable(gl.BLEND);gl.useProgram(sky.p);full.use();
-    gl.uniform2f(sky.u.c,W/2,H*.6);gl.uniform1f(sky.u.r,H*far*(.28+.34*L+.08*hit));gl.uniform1f(sky.u.h,H);gl.uniform1f(sky.u.dim,shade);gl.uniform3f(sky.u.k,Math.min(1,.2+.6*L+.2*hit),.12+.34*L+.12*hit,.08+.24*L+.1*hit);
+    gl.uniform2f(sky.u.c,0,.6);gl.uniform1f(sky.u.asp,asp);gl.uniform1f(sky.u.r,far*(.28+.34*L+.08*hit));gl.uniform1f(sky.u.dim,shade);gl.uniform3f(sky.u.k,Math.min(1,.2+.6*L+.2*hit),.12+.34*L+.12*hit,.08+.24*L+.1*hit);
     gl.drawArrays(gl.TRIANGLES,0,3);
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
     gl.useProgram(ray.p);rays.use();gl.uniform1f(ray.u.turn,calm?0:t*.11);gl.uniform1f(ray.u.far,far*1.05);gl.uniform1f(ray.u.asp,asp);gl.uniform1f(ray.u.a,(.02+.05*L+.05*hit)*1.6);gl.drawArrays(gl.TRIANGLES,0,rays.n);
@@ -138,6 +139,7 @@ function glass(cv,clock){
     if(fast>0){gl.useProgram(dash.p);bits.use();gl.uniform1f(dash.u.run,run);gl.uniform1f(dash.u.far,far);gl.uniform1f(dash.u.asp,asp);gl.uniform1f(dash.u.on,fast);gl.uniform1f(dash.u.fast,fast);gl.drawArrays(gl.TRIANGLES,0,bits.n);}
     if(flash>0){gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(veil.p);full.use();gl.uniform4f(veil.u.c,.918,.969,.902,flash);gl.drawArrays(gl.TRIANGLES,0,3);}
   };
+  self.wide=function(){return W;};
   self.stop=function(){self.lost=null;var e=gl.getExtension('WEBGL_lose_context');if(e)e.loseContext();};
   return self;
 }

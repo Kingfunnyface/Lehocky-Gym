@@ -72,13 +72,13 @@ function Night(cv){
   this.horizon=.66;this.light={x:.5,w:.2,glow:.3};this.rings=[];this.flash=0;this.onframe=null;this.scene=null;this.deep=null;      // deep: a scene the graphics chip draws, on a canvas of its own under the words
   var most=window.TV&&TV.on?1120:1600,fine=true,took=[];
   // How big the chip draws: as sharp as it can while still keeping up. It starts where this device settled last time, and tries again after two weeks
-  var WIDE=[window.TV&&TV.on?1280:1600,960,720,540],step=0,half=false,since=0;
+  var WIDE=[window.TV&&TV.on?1280:1600,960,720,540],step=0,half=false,since=0,count=0,from=0;
   function size(){
     var k=Math.min(1,most/innerWidth);W=cv.width=Math.round(innerWidth*k);H=cv.height=Math.round(innerHeight*k);
     if(self.deep){k=Math.min(window.devicePixelRatio>1?Math.min(2,devicePixelRatio):1,WIDE[step]/innerWidth);if(window.TV&&TV.on)k=WIDE[step]/innerWidth;self.deep.size(Math.round(innerWidth*k),Math.round(innerHeight*k));}
   }
   this.dive=function(d){
-    self.deep=d;took=[];since=performance.now();if(!d)return;
+    self.deep=d;took=[];count=0;since=performance.now();if(!d)return;
     try{var q=JSON.parse(localStorage.getItem('lehocky_draw'))||{};if(q.d>Date.now()/864e5-14){step=Math.min(WIDE.length-1,q.s|0);half=!!q.h;}}catch(e){}
     size();
   };
@@ -88,7 +88,7 @@ function Night(cv){
     var m=took.sort(function(a,b){return a-b;})[12];took=[];
     if(m<=20.5)return;
     if(step<WIDE.length-1){step++;size();}else half=true;    // even at its smallest: an even 30 a second looks better than an uneven 45
-    since=now-600;try{localStorage.setItem('lehocky_draw',JSON.stringify({s:step,h:half?1:0,d:Math.floor(Date.now()/864e5)}));}catch(e){}
+    since=now-600;try{var q=JSON.parse(localStorage.getItem('lehocky_draw'))||{};q.s=step;q.h=half?1:0;q.d=Math.floor(Date.now()/864e5);localStorage.setItem('lehocky_draw',JSON.stringify(q));}catch(e){}
   }
   size();window.addEventListener('resize',size);
   for(var i=0;i<110;i++)stars.push([Math.random(),Math.random()*.58,Math.random()*1.3+.4,Math.random()*6]);
@@ -96,6 +96,7 @@ function Night(cv){
   function flare(){if(self.flash>0){x.fillStyle='rgba(234,247,230,'+self.flash+')';x.fillRect(0,0,W,H);self.flash=Math.max(0,self.flash-.035);}}
   var drawn=0;
   function draw(t){
+    if(!count++)from=t;
     var h=self.horizon*H,l=self.light,i,dt=Math.min(.1,t-drawn);drawn=t;
     if(self.deep){self.deep.draw(t,self.flash);self.flash=Math.max(0,self.flash-1.05*dt);return;}
     x.clearRect(0,0,W,H);
@@ -128,7 +129,12 @@ function Night(cv){
     else if(!self.slow&&last){took.push(now-last);if(took.length>9){var av=took.reduce(function(a,b){return a+b;},0)/took.length;took=[];if(av>44&&most>560){most=Math.max(560,most*.66);fine=false;size();}}}
     last=now;var t=(now-t0)/1000;if(self.onframe)self.onframe(t);draw(t);}
   this.ring=function(){this.rings.push((performance.now()-t0)/1000);};
-  this.stop=function(){cancelAnimationFrame(raf);if(self.deep)self.deep.stop();self.deep=null;window.removeEventListener('resize',size);};
+  // How it went, for the line in Settings: frames a second, and how wide it was drawn (0 when painted by hand)
+  function note(){
+    if(!self.deep&&!self.scene||count<60)return;
+    try{var q=JSON.parse(localStorage.getItem('lehocky_draw'))||{};q.f=Math.round((count-1)/(drawn-from));q.w=self.deep?Math.round(self.deep.wide()):0;localStorage.setItem('lehocky_draw',JSON.stringify(q));}catch(e){}
+  }
+  this.stop=function(){cancelAnimationFrame(raf);note();if(self.deep)self.deep.stop();self.deep=null;window.removeEventListener('resize',size);};
   // Move numbers over time: to(light,{glow:1},800)
   this.to=function(obj,goal,ms,ease){
     var from={},s=performance.now();Object.keys(goal).forEach(function(k){from[k]=obj[k];});

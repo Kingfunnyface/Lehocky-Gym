@@ -1,7 +1,7 @@
 /* ══ LEHOCKY GYM: starting and finishing a workout. The way in, your music and the night screen ══ */
 (function(){
 "use strict";
-var J=Journal,L=window.Log,panel=document.getElementById('workoutPanel'),btn=document.querySelector('.end-workout-btn'),KEY='lehocky_started',DAY=864e5;
+var J=Journal,L=window.Log,panel=document.getElementById('workoutPanel'),btn=document.querySelector('.end-workout-btn'),KEY=Who.key('lehocky_started'),DAY=864e5;
 function get(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
 function put(v){try{if(v)localStorage.setItem(KEY,JSON.stringify(v));else localStorage.removeItem(KEY);}catch(e){}}
 function id(){return J.dayStr(new Date())+'|'+L.plan+'|'+L.slot();}
@@ -27,10 +27,12 @@ panel.addEventListener('click',function(){before=done();},true);
 panel.addEventListener('click',function(){setTimeout(function(){if(!started()&&done()>before)mark();},0);});
 
 function enter(){if(trainable()&&!started()&&!done()){mark();document.dispatchEvent(new CustomEvent('gym:start'));}}
-function begin(){
+function begin(sure){
   if(Show.busy()||!trainable())return;
+  // The gym's screen is shared: the first start of the day asks who it is
+  if(sure!==true&&window.TV&&TV.on&&Who.many()&&!Who.asked()){Who.choose(function(){begin(true);});return;}
   var away=window.Sync&&Sync.tvElsewhere();
-  if(away){mark();document.dispatchEvent(new CustomEvent('gym:start'));Sync.send({do:'begin',p:L.plan,d:state.day});gymToast('Started on the TV');return;}       // the show is on the big screen
+  if(away){mark();document.dispatchEvent(new CustomEvent('gym:start'));Sync.send({do:'begin',p:L.plan,d:state.day,w:Who.me});gymToast('Started on the TV');return;}       // the show is on the big screen
   if(Show.setting('tunnel')!==0){Tunnel.run();return;}
   // Ask for the music now, while the tap still counts as permission to play it
   music.arm();enter();music.play();
@@ -108,8 +110,11 @@ window.Start.night=function(){return Show.idle(info);};
     return '<label class="switch"><input type="checkbox" data-set="'+o[0]+'"'+(Show.setting(o[0])===0?'':' checked')+'><span>'+o[1]+'</span></label>';}).join('')+
     '<label class="switch"><input type="checkbox" id="isTv"'+(TV.on?' checked':'')+'><span>This is the gym TV</span></label>'+
     (TV.on?'<div class="fit-row"><span>Picture size</span>'+[100,98,96,94,92].map(function(p){return '<button type="button" data-fit="'+p+'" aria-pressed="'+(p===(Show.setting('fit')||100))+'">'+p+'%</button>';}).join('')+'</div>':'')+
-    '<a class="drawer-btn" href="connect.html">Connect phone and TV</a><button type="button" class="drawer-btn" id="nightNow">Show the night screen now</button>';
+    '<a class="drawer-btn" href="connect.html">Connect phone and TV</a><button type="button" class="drawer-btn" id="nightNow">Show the night screen now</button>'+(TV.on?'<p class="draw-note" id="drawNote"></p>':'');
   d.insertBefore(s,d.children[1]);
+  // What the tunnel really managed on this TV, in case it ever stutters
+  function ran(){var q={},e=document.getElementById('drawNote');if(!e)return;try{q=JSON.parse(localStorage.getItem('lehocky_draw'))||{};}catch(x){}e.textContent=q.f?'Last tunnel: '+q.f+' frames a second'+(q.w?', '+q.w+' wide':', drawn without the graphics chip')+'.':'';}
+  ran();new MutationObserver(ran).observe(d,{attributes:true,attributeFilter:['class']});
   s.addEventListener('change',function(e){
     var k=e.target.dataset.set;if(k)Show.setting(k,e.target.checked?1:0);if(k==='ticker'&&window.Ticker)Ticker.show();if(k==='tunnel')Tunnel.label();
     if(e.target.id==='isTv'){Show.setting('tv',e.target.checked?1:0);location.reload();}
@@ -123,5 +128,5 @@ window.Start.night=function(){return Show.idle(info);};
 label();
 // Sent here by the phone: move to that day and walk in
 var go=/^#go-(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/.exec(location.hash);
-if(go){history.replaceState(null,'',location.pathname);window.addEventListener('load',function(){if(state.day!==go[1]){state.day=go[1];renderAll();}setTimeout(function(){if(Start.ready())begin();},700);});}
+if(go){history.replaceState(null,'',location.pathname);window.addEventListener('load',function(){if(state.day!==go[1]){state.day=go[1];renderAll();}setTimeout(function(){if(Start.ready())begin(true);},700);});}
 })();

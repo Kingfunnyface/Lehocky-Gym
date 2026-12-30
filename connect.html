@@ -12,6 +12,7 @@
 </head>
 <body>
 <div class="page page--connect"><main class="conn" id="conn"></main></div>
+<script src="who.js"></script>
 <script src="journal.js"></script>
 <script src="crest.js"></script>
 <script src="show.js"></script>
@@ -46,7 +47,7 @@ function setup(){
   $('cJoin').onclick=function(){if(Sync.parse($('cLink').value)){arrived=$('cLink').value;confirmJoin();}else $('cErr').textContent=WHY.link;};
 }
 function confirmJoin(){
-  var days={};Journal.all().forEach(function(x){days[x.d]=1;});var n=Object.keys(days).length;
+  var n=Journal.loggedDays();
   box.innerHTML='<section><h1>Connect this device to the gym?</h1><p class="lead">'+(n?'The '+n+(n===1?' day':' days')+' logged here '+(n===1?'is':'are')+' added to what the gym already has. Nothing is lost.':'It gets the gym\'s history and becomes a remote for the TV.')+'</p>'+
     '<div class="back-btns"><button type="button" class="plain-btn main" id="jTheirs">Connect</button>'+(n?'<button type="button" class="plain-btn" id="jMine">Connect and use this device\'s week</button>':'')+'<button type="button" class="plain-btn" id="jNo">Not now</button></div>'+
     (n?'<p>Connect follows the week and check-offs on the TV. Choose the second button if this device has the right ones.</p>':'')+'<p class="sheet-err" role="alert" id="cErr"></p></section>';

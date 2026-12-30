@@ -1,6 +1,6 @@
 /* ══ LEHOCKY GYM: training journal ══
-   One record of everything done, shared by Lifting, HYROX and Garage and kept only
-   in this browser. Program resets and new rounds never touch it.
+   One record per person of everything done, shared by Lifting, HYROX and Garage and kept
+   only in this browser. Program resets and new rounds never touch it.
 
    Entry kinds (k):
      sets    one exercise on one day:  name, t (target), kind, s [[weight|band, reps], ...]
@@ -8,7 +8,11 @@
      result  a time or score:          title, sig, secs, rounds, miles, note            */
 (function(){
 "use strict";
-var KEY='lehocky_journal',DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+// On slow Wi-Fi the page can come from this device's copy while the scripts are already newer. A page from before there
+// were profiles knows one person, so everything carries on as that person's
+if(!window.Who&&!document.querySelector('script[src="who.js"]'))window.Who={me:'ring',others:[],key:function(k){return k;},stem:function(k){return String(k).split('~')[0];},owner:function(k){return /~/.test(k)?'':'ring';},
+  people:function(){return ['ring'];},many:function(){return false;},has:function(id){return id==='ring';},call:function(){return '';},asked:function(){return true;},set:function(){return true;}};
+var BASE='lehocky_journal',KEY=Who.key(BASE),DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 var PLANS={lifting:'Lifting',hyrox:'HYROX',garage:'Garage'};
 var data=null;
 
@@ -59,6 +63,17 @@ function all(kind){
   return Object.keys(data.e).map(function(k){return Object.assign({key:k},data.e[k]);})
     .filter(function(x){return x.d&&(!kind||x.k===kind);})
     .sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:(a.at||0)-(b.at||0);});
+}
+
+// The days somebody trained, for anyone in the family. Read again only when it has changed
+var trainedBy={};
+function trained(id){
+  id=id||Who.me;var mine=id===Who.me,src=data,c=trainedBy[id];
+  if(!mine){src=null;try{src=localStorage.getItem(Who.key(BASE,id));}catch(e){}}
+  if(c&&c.src===src)return c.days;
+  var e=(mine?data:parse(src)||{}).e||{},days={};
+  Object.keys(e).forEach(function(k){var x=e[k];if(x&&x.k==='day'&&x.done>0&&x.d)days[x.d]=1;});
+  trainedBy[id]={src:src,days:days};return days;
 }
 
 // ── Lifts ──
@@ -132,7 +147,7 @@ function bringIn(){
   if(!plans.length)return;
   change(function(d){
     plans.forEach(function(p){
-      var st=null;try{st=parse(localStorage.getItem(todo[p]));}catch(e){}
+      var st=null;try{st=parse(localStorage.getItem(Who.key(todo[p])));}catch(e){}
       d.from[p]=1;
       if(!st)return;
       var now=new Date(),today=dayStr(now),runId=d.runs[p]=d.runs[p]||newId();
@@ -163,33 +178,34 @@ function bringIn(){
 }
 
 // ── Backup ──
-var SKIP={lehocky_draw:1,lehocky_opening:1,lehocky_undo:1,lehocky_backup_at:1,lehocky_weather:1,lehocky_device:1,lehocky_sync:1,lehocky_sync_state:1,lehocky_sync_try:1,lehocky_started:1};
+var SKIP={lehocky_draw:1,lehocky_opening:1,lehocky_undo:1,lehocky_backup_at:1,lehocky_weather:1,lehocky_device:1,lehocky_sync:1,lehocky_sync_state:1,lehocky_sync_try:1,lehocky_started:1,lehocky_who:1};
 function snapshot(){
   var out={};
-  for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^lehocky_/.test(k)&&!SKIP[k])out[k]=localStorage.getItem(k);}
+  for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^lehocky_/.test(k)&&!SKIP[Who.stem(k)])out[k]=localStorage.getItem(k);}
   return out;
 }
 function backupText(){return JSON.stringify({app:'lehocky-gym',v:1,at:new Date().toISOString(),data:snapshot()});}
-var KNOWN=[KEY,'lehocky_garage_state','lehocky_state','lehocky_hyrox','lehocky_bodyweight','lehocky_family','lehocky_goals'];
+var KNOWN=[BASE,'lehocky_garage_state','lehocky_state','lehocky_hyrox','lehocky_bodyweight','lehocky_family','lehocky_goals','lehocky_people'];
 function readBackup(text){
   var b=parse(text);
   if(!b||b.app!=='lehocky-gym'||!b.data||typeof b.data!=='object')return null;
   var clean={};
-  KNOWN.forEach(function(k){var v=b.data[k],o=typeof v==='string'?parse(v):null;if(o&&typeof o==='object'&&!Array.isArray(o))clean[k]=v;});
-  var j=clean[KEY]&&parse(clean[KEY]);
-  if(j){
-    if(!j.e||typeof j.e!=='object')return null;
+  Object.keys(b.data).forEach(function(k){var v=b.data[k],o=typeof v==='string'&&KNOWN.indexOf(Who.stem(k))>=0&&Who.owner(k)?parse(v):null;if(o&&typeof o==='object'&&!Array.isArray(o))clean[k]=v;});
+  var ds={},bad=false;
+  Object.keys(clean).forEach(function(at){
+    if(Who.stem(at)!==BASE)return;
+    var j=parse(clean[at]);
+    if(!j.e||typeof j.e!=='object'){bad=true;return;}
     // Keep only entries with the right shape, so a damaged file can't break the pages
     Object.keys(j.e).forEach(function(k){
       var x=j.e[k],ok=x&&typeof x==='object'&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&PLANS[x.p]&&/^(sets|day|result)$/.test(x.k);
       if(ok&&x.k==='sets')ok=Array.isArray(x.s)&&x.s.every(Array.isArray)&&typeof x.name==='string';
       if(ok&&x.k==='day')ok=Array.isArray(x.items)&&x.items.every(Array.isArray);
-      if(!ok)delete j.e[k];
+      if(ok)ds[x.d]=1;else delete j.e[k];
     });
-    clean[KEY]=JSON.stringify(j);
-  }
-  if(!Object.keys(clean).length)return null;
-  var ds={};if(j)Object.keys(j.e).forEach(function(k){ds[j.e[k].d]=1;});
+    clean[at]=JSON.stringify(j);
+  });
+  if(bad||!Object.keys(clean).length)return null;
   return {at:b.at,data:clean,days:Object.keys(ds).length};
 }
 function keepUndo(){try{localStorage.setItem('lehocky_undo',JSON.stringify(snapshot()));return true;}catch(e){return false;}}
@@ -205,8 +221,25 @@ function setAll(map){
   }
   data=read();document.dispatchEvent(new CustomEvent('gym:journal'));return true;
 }
-// Everything in the file replaces what is here
-function replaceWith(b){return keepUndo()&&setAll(b.data);}
+// Days with anything logged, by anyone
+function loggedDays(){
+  var ds={};Who.people().forEach(function(id){
+    var e=id===Who.me?data.e:(parse(localStorage.getItem(Who.key(BASE,id)))||{}).e||{};Object.keys(e).forEach(function(k){if(e[k]&&e[k].d)ds[e[k].d]=1;});
+  });
+  return Object.keys(ds).length;
+}
+// Everything in the file replaces what is here. Somebody the file has never heard of is left alone
+function replaceWith(b){
+  if(!keepUndo())return false;
+  var map=Object.assign({},b.data),mine=snapshot(),was=parse(mine.lehocky_people)||{},now=parse(map.lehocky_people)||{},fam=parse(map.lehocky_family)||{},old=(parse(mine.lehocky_family)||{}).n||{};
+  Who.others.forEach(function(id){
+    if(!was[id]||now[id])return;
+    now[id]=was[id];Object.keys(mine).forEach(function(k){if(Who.owner(k)===id)map[k]=mine[k];});
+    fam.n=fam.n||{};if(!fam.n[id]&&old[id])fam.n[id]=old[id];
+  });
+  if(Object.keys(now).length){map.lehocky_people=JSON.stringify(now);map.lehocky_family=JSON.stringify(fam);}
+  return setAll(map);
+}
 // Add the file to what is here: journal entries and weigh-ins from both devices are kept
 function mergeWith(b){
   if(!keepUndo())return false;
@@ -214,13 +247,14 @@ function mergeWith(b){
   Object.keys(b.data).forEach(function(k){
     if(!map[k]){map[k]=b.data[k];return;}
     var mine=parse(map[k])||{},theirs=parse(b.data[k]);
-    if(k===KEY){
+    var s=Who.stem(k);
+    if(s===BASE){
       Object.keys(theirs.e).forEach(function(id){var a=mine.e[id];if(!a||(theirs.e[id].at||0)>(a.at||0))mine.e[id]=theirs.e[id];});
-    }else if(k==='lehocky_bodyweight'){
+    }else if(s==='lehocky_bodyweight'){
       mine.w=Object.assign({},theirs.w,mine.w);
       Object.keys(theirs).forEach(function(f){if(mine[f]===undefined||mine[f]===null)mine[f]=theirs[f];});
-    }else if(k==='lehocky_goals'){mine=Object.assign({},theirs,mine);}
-    else if(k==='lehocky_family'){
+    }else if(s==='lehocky_goals'||s==='lehocky_people'){mine=Object.assign({},theirs,mine);}
+    else if(s==='lehocky_family'){
       mine.n=Object.assign({},theirs.n,mine.n);mine.d=mine.d||{};
       Object.keys(theirs.d||{}).forEach(function(d){mine.d[d]=Object.assign({},theirs.d[d],mine.d[d]);});
     }else return;                                          // each device keeps its own place in the program
@@ -240,7 +274,7 @@ window.addEventListener('storage',function(e){if(e.key===KEY){data=read();docume
 // Ask the browser not to clear this site's data when space runs low
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 
-window.Journal={sync:change,runs:function(){return data.runs;},entries:function(){return data.e;},PLANS:PLANS,DAYS:DAYS,esc:esc,dayStr:dayStr,toDate:toDate,monday:monday,key:key,get:get,put:put,remove:remove,all:all,newRun:newRun,norm:norm,
+window.Journal={sync:change,runs:function(){return data.runs;},entries:function(){return data.e;},PLANS:PLANS,DAYS:DAYS,esc:esc,dayStr:dayStr,toDate:toDate,monday:monday,key:key,get:get,put:put,remove:remove,all:all,trained:trained,loggedDays:loggedDays,newRun:newRun,norm:norm,
   target:target,last:last,best:best,oneRep:oneRep,unitOf:unitOf,fmtSet:fmtSet,fmtSets:fmtSets,topSet:topSet,logButton:logButton,
   backupText:backupText,readBackup:readBackup,replaceWith:replaceWith,mergeWith:mergeWith,undo:undo};
 })();

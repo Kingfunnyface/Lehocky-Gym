@@ -182,6 +182,7 @@
 </div>
 <div class="mini-timer" id="miniTimer"><button type="button" class="mt-time" id="miniTime" aria-label="Go to the timer"></button><button type="button" class="mt-btn" id="miniStop">Pause</button></div>
 
+<script src="who.js"></script>
 <script src="journal.js"></script>
 <script>
 // ── PROGRAM DATA ──────────────────────────────────────────────────────────────
@@ -395,7 +396,7 @@ const TITLE_MAP={Mon:'Upper strength',Tue:'Lower strength',Thu:'Upper conditioni
 // ── LOCALSTORAGE PERSISTENCE ──────────────────────────────────────────────────
 function loadState() {
   try {
-    var saved = localStorage.getItem('lehocky_state');
+    var saved = localStorage.getItem(Who.key('lehocky_state'));
     if(saved) return JSON.parse(saved);
   } catch(e) {}
   return null;
@@ -403,7 +404,7 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem('lehocky_state', JSON.stringify({
+    localStorage.setItem(Who.key('lehocky_state'), JSON.stringify({
       week: state.week,
       weekOverride: state.weekOverride,
       deload: state.deload,
@@ -484,7 +485,7 @@ function resetProgram() {
   Journal.newRun('lifting');
   state.deload = false;
   state.weekOverride = false;
-  try { localStorage.removeItem('lehocky_state'); } catch(e) {}
+  try { localStorage.removeItem(Who.key('lehocky_state')); } catch(e) {}
   var sm = document.getElementById('startMonth');
   var sd = document.getElementById('startDay');
   var sy = document.getElementById('startYear');
@@ -652,7 +653,7 @@ function renderPhase(){
   const ph=getPhase(state.week);
   const phColors=['var(--f-color)','var(--b-color)','var(--p-color)'];
   const phNames=['Foundation','Build','Peak'];
-  document.getElementById('phaseDropLabel').textContent=phNames[ph]+', week '+state.week;
+  document.getElementById('phaseDropLabel').innerHTML='<span class="ph-name">'+phNames[ph]+', </span><span class="ph-week">week '+state.week+'</span>';
   document.getElementById('phDotSm').style.background=phColors[ph];
   document.getElementById('fBar').style.width=(state.week<=4?(state.week*25)+'%':'100%');
   document.getElementById('bBar').style.width=(state.week<5?'0%':(state.week<=8?((state.week-4)*25)+'%':'100%'));
