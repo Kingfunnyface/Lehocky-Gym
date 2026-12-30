@@ -334,7 +334,7 @@ a.drawer-btn{display:flex;align-items:center;justify-content:center;text-decorat
 .sheet-wrap{position:fixed;z-index:70;display:flex;align-items:flex-end;background:rgba(8,20,24,.72)}
 .sheet{width:100%;max-height:100%;overflow-y:auto;padding:1.5rem 1.8rem 1.6rem;background:var(--panel);border-radius:1.2rem 1.2rem 0 0;box-shadow:0 -1rem 3rem rgba(0,0,0,.4);animation:sheet .3s cubic-bezier(.2,.8,.2,1)}
 @keyframes sheet{from{transform:translateY(3rem);opacity:0}}
-.sheet-top{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}
+.sheet-top{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}.sheet-top>div{min-width:0;overflow-wrap:anywhere}.sheet-x{flex:none}
 .sheet h2{font-weight:800;font-stretch:112%;font-size:calc(2.3rem*var(--tx,1));line-height:1.1}
 .sheet-goal{font-size:calc(1.2rem*var(--tx,1));color:var(--mute);margin-top:.2rem}
 .sheet-past{display:flex;flex-wrap:wrap;gap:.2rem 2rem;margin:.8rem 0 1rem;font-size:calc(1.15rem*var(--tx,1));color:var(--mute)}
@@ -421,7 +421,7 @@ a.drawer-btn{display:flex;align-items:center;justify-content:center;text-decorat
 .stage .night-cv,.stage .spray{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .stage.night .words{position:absolute;inset:0}
 .glass{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.gl .night-cv{display:none}      /* the tunnel, drawn by the graphics chip */
-.stage.open>:not(.n-sea){display:none}
+.stage.stage.open>:not(.n-sea){display:none}
 /* the water that ends each of them */
 .stage.night .n-sea{position:absolute;left:0;right:0;top:0;height:125vh;background:linear-gradient(#2b727a,#1f5a62 12%,#0f343b);will-change:transform;pointer-events:none;transform:translateY(110vh)}
 .n-sea svg{position:absolute;left:0;bottom:calc(100% - 1px);width:200%;height:6vh;display:block;fill:#2b727a;animation:drift 2.2s linear infinite;will-change:transform}
@@ -562,7 +562,7 @@ button.fam-row:hover{background:var(--panel)}
 .draw-note{color:var(--mute);font-size:1rem;margin-top:.5rem}
 .fam-row[data-spare]{opacity:.6}
 /* ── Who's working out ── */
-.who-btn{max-width:13rem;font-weight:700}.who-btn span{overflow:hidden;text-overflow:ellipsis}
+.who-btn{max-width:13rem;min-width:5rem;font-weight:700}.who-btn span{overflow:hidden;text-overflow:ellipsis}
 .who-btn svg{flex:none;width:1.35em;height:1.35em;overflow:visible}.who-btn svg *,.who-form svg *{fill:var(--c);stroke:var(--c);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.who-btn svg .st,.who-form svg .st{fill:none;stroke-width:4.5}
 .ph-week{display:inline-block}
 .who-rows{margin-top:1rem;border-top:1px solid var(--line)}.who-rows .fam-row{padding:.5rem 1rem}.who-rows .fam-row span{white-space:normal;text-align:right}
@@ -693,7 +693,7 @@ button.fam-row:hover{background:var(--panel)}
   .phase-dropdown-btn,.phase-dd-btn{width:100%;overflow:hidden}
   .crest-btn{order:-2}.who-btn{order:-1;margin-left:auto;max-width:14rem}      /* beside the crest, where there is room */
   .who-rows .fam-row{display:grid;grid-template-columns:auto 1fr;gap:0 1rem;align-content:center;padding:.6rem .8rem}.who-rows .fam-row svg{grid-row:1/3}.who-rows .fam-row b{align-self:end}.who-rows .fam-row span{text-align:left;grid-column:2}
-  .who-rows [data-plan]{grid-template-columns:1fr}.who-rows [data-plan] span{grid-column:1}
+  .who-rows .bare{grid-template-columns:1fr}.who-rows .bare span{grid-column:1}
   .phase-dropdown{left:0;right:auto}
   .day-nav{flex:1 1 100%;gap:.2rem}
   .day-btn{min-height:50px;padding:.35rem .1rem;text-align:center}
@@ -767,6 +767,7 @@ button.fam-row:hover{background:var(--panel)}
   .tv-pill:not([hidden]){display:block;position:fixed;right:.8rem;bottom:calc(.8rem + env(safe-area-inset-bottom));z-index:59;min-height:48px;padding:.3rem 1.3rem;background:var(--moon);color:var(--ink);border:0;border-radius:2rem;font-weight:800;font-size:1.05rem;box-shadow:0 .3rem 1.2rem rgba(0,0,0,.45)}
   .mini-timer.on~.tv-pill{bottom:calc(5.2rem + env(safe-area-inset-bottom))}
 }
+@media (max-width:340px){.plan-switch a,.plan-switch a:first-child{padding-left:.1rem;padding-right:.1rem;font-size:.92rem}}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   .build .c-water path{clip-path:none}.build g.c-shield,.build .c-disc{transform:none;opacity:1}.play .r-arc{stroke-dashoffset:0}

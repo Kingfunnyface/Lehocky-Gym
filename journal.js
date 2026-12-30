@@ -9,9 +9,22 @@
 (function(){
 "use strict";
 // On slow Wi-Fi the page can come from this device's copy while the scripts are already newer. A page from before there
-// were profiles knows one person, so everything carries on as that person's
-if(!window.Who&&!document.querySelector('script[src="who.js"]'))window.Who={me:'ring',others:[],key:function(k){return k;},stem:function(k){return String(k).split('~')[0];},owner:function(k){return /~/.test(k)?'':'ring';},
-  people:function(){return ['ring'];},many:function(){return false;},has:function(id){return id==='ring';},call:function(){return '';},asked:function(){return true;},set:function(){return true;}};
+// were profiles knows one person, so everything carries on as that person's. The others' records are still known about,
+// so that syncing leaves them alone, and the new page is fetched right away
+if(!window.Who&&!document.querySelector('script[src="who.js"]'))(function(){
+  var others=['joy','moon','shield','water'];
+  window.Who={me:'ring',others:others,key:function(k,id){return !id||id==='ring'?k:k+'~'+id;},stem:function(k){return String(k).split('~')[0];},
+    owner:function(k){var t=String(k).split('~');return t.length<2?'ring':t.length===2&&others.indexOf(t[1])>=0?t[1]:'';},
+    people:function(){return ['ring'];},many:function(){return false;},has:function(id){return id==='ring'||!!(parse(localStorage.getItem('lehocky_people'))||{})[id];},call:function(){return '';},asked:function(){return true;},set:function(){return true;}};
+  // Only while nobody has touched it: a clock that runs, or an answer half given, is worth more than the newer page
+  var once='gym_new '+location.pathname,hash=location.hash,touched=false;
+  ['pointerdown','keydown','input'].forEach(function(n){document.addEventListener(n,function(){touched=true;},true);});
+  try{if(!sessionStorage.getItem(once))fetch(location.pathname,{cache:'reload'}).then(function(r){return r.text();}).then(function(t){
+    if(t.indexOf('src="who.js"')<0||touched||document.querySelector('.stage,.sheet-wrap')||typeof timerRunning!=='undefined'&&timerRunning)return;
+    sessionStorage.setItem(once,1);if(hash&&!location.hash)history.replaceState(null,'',location.pathname+hash);      // a code that was scanned comes along
+    location.reload();
+  }).catch(function(){});}catch(e){}
+})();
 var BASE='lehocky_journal',KEY=Who.key(BASE),DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 var PLANS={lifting:'Lifting',hyrox:'HYROX',garage:'Garage'};
 var data=null;
@@ -143,6 +156,7 @@ function topSet(x){
 // ── Bring in what was saved before the journal existed (once per plan, old data is left alone) ──
 function bringIn(){
   var todo={garage:'lehocky_garage_state',lifting:'lehocky_state',hyrox:'lehocky_hyrox'};
+  if(Who.me!=='ring')return;                                  // only the first person was here before the journal
   var plans=Object.keys(todo).filter(function(p){return !data.from[p];});
   if(!plans.length)return;
   change(function(d){
@@ -171,10 +185,18 @@ function bringIn(){
       (st.pastLogs||[]).forEach(function(r,i,arr){lifts(r.log,'old'+r.round,arr.length-i);});
       Object.keys(st.done||{}).forEach(function(slot){
         var x=st.done[slot],n=x===true?1:Object.keys(x||{}).filter(function(k){return x[k];}).length;
-        if(n)d.e[[p,runId,slot,'day',''].join('|')]={k:'day',p:p,slot:slot,title:'',items:[],done:n,total:x===true?1:0,d:when(slot,0),at:0};
+        var at=[p,runId,slot,'day',''].join('|');
+        if(n&&!d.e[at])d.e[at]={k:'day',p:p,slot:slot,title:'',items:[],done:n,total:x===true?1:0,d:when(slot,0),at:0};
       });
     });
   });
+}
+
+// Tab goes round inside an open sheet instead of wandering off to the page behind it
+function round(box,e){
+  if(e.key!=='Tab')return;
+  var l=[].filter.call(box.querySelectorAll('button,input,select,a[href],summary'),function(x){return !x.disabled&&x.getClientRects().length&&(x.type!=='radio'||x.checked);}),i=l.indexOf(document.activeElement);
+  if(l.length&&(e.shiftKey?i<=0:i<0||i===l.length-1)){e.preventDefault();l[e.shiftKey?l.length-1:0].focus();}
 }
 
 // ── Backup ──
@@ -221,12 +243,36 @@ function setAll(map){
   }
   data=read();document.dispatchEvent(new CustomEvent('gym:journal'));return true;
 }
+// Back to an earlier copy. What is here goes first: with the storage full, both don't fit
+function restore(map){Object.keys(snapshot()).forEach(function(k){localStorage.removeItem(k);});return setAll(map);}
 // Days with anything logged, by anyone
 function loggedDays(){
   var ds={};Who.people().forEach(function(id){
     var e=id===Who.me?data.e:(parse(localStorage.getItem(Who.key(BASE,id)))||{}).e||{};Object.keys(e).forEach(function(k){if(e[k]&&e[k].d)ds[e[k].d]=1;});
   });
   return Object.keys(ds).length;
+}
+// The same records with people moved to other parts of the crest, {from: to}, and names for anyone new
+function remap(map,moves,names){
+  var out={},f=parse(map.lehocky_family)||{},l=parse(map.lehocky_people)||{},n={},d={},p={};
+  function to(id){return moves[id]||id;}
+  // Whoever moves goes last: where they come in, theirs counts, and what else was there stays
+  function sort(l,id){return l.filter(function(x){return to(id(x))===id(x);}).concat(l.filter(function(x){return to(id(x))!==id(x);}));}
+  function going(o,into){sort(Object.keys(o||{}),function(x){return x;}).forEach(function(id){into[to(id)]=o[id];});return into;}
+  sort(Object.keys(map),Who.owner).forEach(function(k){
+    var s=Who.stem(k),o=Who.owner(k);
+    out[!o||s==='lehocky_family'||s==='lehocky_people'?k:Who.key(s,to(o))]=map[k];
+  });
+  going(f.n,n);Object.keys(names||{}).forEach(function(id){n[id]=names[id];});
+  Object.keys(f.d||{}).forEach(function(x){d[x]=going(f.d[x],{});});
+  going(l,p);delete p.ring;
+  if(to('ring')!=='ring'){
+    var e=(parse(map[BASE])||{}).e||{},last=null;Object.keys(e).forEach(function(k){if(e[k]&&PLANS[e[k].p]&&(!last||e[k].d>last.d))last=e[k];});
+    p[to('ring')]={at:Date.now(),p:last?last.p:'garage'};
+  }
+  out.lehocky_family=JSON.stringify(Object.assign(f,{n:n,d:d}));
+  if(Object.keys(p).length)out.lehocky_people=JSON.stringify(p);else delete out.lehocky_people;
+  return out;
 }
 // Everything in the file replaces what is here. Somebody the file has never heard of is left alone
 function replaceWith(b){
@@ -274,7 +320,7 @@ window.addEventListener('storage',function(e){if(e.key===KEY){data=read();docume
 // Ask the browser not to clear this site's data when space runs low
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 
-window.Journal={sync:change,runs:function(){return data.runs;},entries:function(){return data.e;},PLANS:PLANS,DAYS:DAYS,esc:esc,dayStr:dayStr,toDate:toDate,monday:monday,key:key,get:get,put:put,remove:remove,all:all,trained:trained,loggedDays:loggedDays,newRun:newRun,norm:norm,
+window.Journal={sync:change,runs:function(){return data.runs;},entries:function(){return data.e;},PLANS:PLANS,DAYS:DAYS,esc:esc,round:round,dayStr:dayStr,toDate:toDate,monday:monday,key:key,get:get,put:put,remove:remove,all:all,trained:trained,loggedDays:loggedDays,newRun:newRun,norm:norm,
   target:target,last:last,best:best,oneRep:oneRep,unitOf:unitOf,fmtSet:fmtSet,fmtSets:fmtSets,topSet:topSet,logButton:logButton,
-  backupText:backupText,readBackup:readBackup,replaceWith:replaceWith,mergeWith:mergeWith,undo:undo};
+  snapshot:snapshot,remap:remap,adopt:setAll,restore:restore,backupText:backupText,readBackup:readBackup,replaceWith:replaceWith,mergeWith:mergeWith,undo:undo};
 })();

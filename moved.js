@@ -37,19 +37,22 @@ function wall(){
   return {total:sum,dates:out};
 }
 function lb(n){return Math.round(n).toLocaleString('en-US')+' lb';}
-window.Moved={quiet:function(){hushed=true;},things:THINGS,pounds:pounds,total:total,next:next,wall:wall,lb:lb};
+// A whole history is about to arrive: nothing new was lifted, so nothing is announced. Everybody's last one is forgotten as well
+// and counted afresh, because the page may be gone before it could take note
+function quiet(){hushed=true;if(window.Show)['ring'].concat(Who.others).forEach(function(id){Show.setting(Who.key('top',id),null);});}
+window.Moved={quiet:quiet,things:THINGS,pounds:pounds,total:total,next:next,wall:wall,lb:lb};
 
 // ── Passing one stops the show ──
 if(!window.Show)return;
 var before=total(),top=Show.setting(TOP);
-if(top===undefined||!before){top=passed(before);Show.setting(TOP,top);}
+if(top===undefined||top===null||!before){top=passed(before);Show.setting(TOP,top);}
 var timer;
 function check(){
   clearTimeout(timer);
   if(document.querySelector('.sheet-wrap')){timer=setTimeout(check,600);return;}   // let the set be logged first
   var now=total(),n=passed(now);
   if(!now)Show.setting(TOP,0);
-  top=Show.setting(TOP)||0;
+  top=Show.setting(TOP);if(top===undefined||top===null){top=n;Show.setting(TOP,n);}      // another tab took in a whole history: count from here
   if(hushed){hushed=false;top=n;Show.setting(TOP,n);}         // a whole history just arrived: nothing new was lifted
   if(n>top){
     Show.setting(TOP,n);

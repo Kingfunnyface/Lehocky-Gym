@@ -43,7 +43,7 @@ function label(){
   if(through&&name){if(start.dataset.speech!==name)start.dataset.speech=name;}else if(start.dataset.speech)delete start.dataset.speech;
 }
 btn.addEventListener('click',function(){
-  if(window.Sync&&Sync.tvElsewhere()){Sync.send({do:'tunnel',p:L.plan,d:state.day});gymToast('Playing on the TV');return;}
+  if(window.Sync&&Sync.tvElsewhere()&&!Sync.taken()){Sync.send({do:'tunnel',p:L.plan,d:state.day,w:Who.me});gymToast('Playing on the TV');return;}
   run();
 });
 new MutationObserver(label).observe(start,{attributes:true,attributeFilter:['class','hidden']});

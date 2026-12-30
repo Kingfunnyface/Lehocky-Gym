@@ -31,7 +31,8 @@ function begin(sure){
   if(Show.busy()||!trainable())return;
   // The gym's screen is shared: the first start of the day asks who it is
   if(sure!==true&&window.TV&&TV.on&&Who.many()&&!Who.asked()){Who.choose(function(){begin(true);});return;}
-  var away=window.Sync&&Sync.tvElsewhere();
+  var away=window.Sync&&Sync.tvElsewhere(),other=away&&Sync.taken();
+  if(other){away=false;gymToast(other+' is training on the TV, so this plays here');}
   if(away){mark();document.dispatchEvent(new CustomEvent('gym:start'));Sync.send({do:'begin',p:L.plan,d:state.day,w:Who.me});gymToast('Started on the TV');return;}       // the show is on the big screen
   if(Show.setting('tunnel')!==0){Tunnel.run();return;}
   // Ask for the music now, while the tap still counts as permission to play it
@@ -47,7 +48,7 @@ function end(){
     p.innerHTML='<b>'+Moved.lb(day)+'</b> moved today.'+(up?' '+Moved.lb(up.lb-all)+' to go until '+J.esc(up.phrase)+'.':'');
     st.insertBefore(p,st.querySelector('.quote'));
   }
-  if(window.Sync&&Sync.tvElsewhere())Sync.send({do:'end'});
+  if(window.Sync&&Sync.tvElsewhere())Sync.send({do:'end',w:Who.me});
   document.dispatchEvent(new CustomEvent('gym:end'));
 }
 window.triggerEndWorkout=end;

@@ -164,7 +164,7 @@ function drawBackup(){
     '<div class="hist-col"><h2>Load a backup</h2><p>Use this on a new device, or to bring your phone\'s workouts onto the TV. You choose whether to add the file to what\'s here or replace it.</p>'+
     '<div class="back-btns"><label class="plain-btn file-btn">Choose backup file<input class="vh" type="file" id="fileIn" accept=".json,application/json,text/plain"></label>'+
     (undo?'<button type="button" class="plain-btn" id="undoBtn">Undo the last load</button>':'')+'</div><div id="choice" aria-live="polite"></div></div>';
-  $('saveBtn').onclick=save;$('fileIn').onchange=pick;if(undo)$('undoBtn').onclick=function(){if(confirm('Put this device back to how it was before the last load? Anything logged since then is lost.')){gymToast(J.undo()?'Put back':"Couldn't undo that",false);refresh();}};
+  $('saveBtn').onclick=save;$('fileIn').onchange=pick;if(undo)$('undoBtn').onclick=function(){if(confirm('Put this device back to how it was before the last load? Anything logged since then is lost.')){hush();gymToast(J.undo()?'Put back':"Couldn't undo that",false);refresh();}};
 }
 function marked(){try{localStorage.setItem('lehocky_backup_at',today);}catch(e){}drawBackup();}
 function save(){
@@ -190,10 +190,15 @@ function pick(e){
     $('choice').innerHTML='<div class="choice"><h3 style="margin-top:0">Backup from '+esc(when)+', '+plural(pending.days,'day')+' logged</h3>'+
       '<p>Adding keeps everything from both. Replacing swaps out the '+plural(J.loggedDays(),'day')+' on this device.</p>'+
       '<div class="back-btns"><button type="button" class="plain-btn main" id="addBtn">Add to this device</button><button type="button" class="plain-btn warn" id="repBtn">Replace this device</button></div></div>';
-    $('addBtn').onclick=function(){finish(J.mergeWith(pending),'Backup added');};
-    $('repBtn').onclick=function(){if(confirm(window.Sync&&Sync.on()?'Replace everything with the backup? Your other connected devices change too.':'Replace everything on this device with the backup?'))finish(J.replaceWith(pending),'Backup loaded');};
+    $('addBtn').onclick=function(){
+      var asks=!!Who.about,from=asks&&Who.about(pending.data),to=asks&&Who.about(J.snapshot()),ids=asks?Who.mixed(from,to):[];      // an older copy of this page can't ask
+      function on(moves,names){if(moves)pending.data=J.remap(pending.data,moves,names);hush();finish(J.mergeWith(pending),'Backup added');}
+      if(ids.length)Who.whose(ids,from,to,'in this file',on);else on();
+    };
+    $('repBtn').onclick=function(){if(confirm(window.Sync&&Sync.on()?'Replace everything with the backup? Your other connected devices change too.':'Replace everything on this device with the backup?')){hush();finish(J.replaceWith(pending),'Backup loaded');}};
   });
 }
+function hush(){if(window.Moved)Moved.quiet();}
 function finish(ok,msg){if(ok){pending=null;refresh();gymToast(msg);}else gymToast("Couldn't load it. Nothing here was changed.",true);}
 
 // ── Tabs ──

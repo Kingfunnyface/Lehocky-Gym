@@ -40,7 +40,7 @@ function openSheet(label,html){
   document.body.appendChild(sheet);place();
   sheet.addEventListener('click',function(e){if(e.target===sheet||e.target.closest('.sheet-x'))closeSheet();});
   // keys typed here must not reach the page
-  sheet.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet();e.stopPropagation();});
+  sheet.addEventListener('keydown',function(e){J.round(sheet,e);if(e.key==='Escape')closeSheet();e.stopPropagation();});
   return sheet.firstChild;
 }
 function place(){
@@ -51,7 +51,7 @@ function place(){
 window.addEventListener('resize',place);new ResizeObserver(place).observe(panel);
 function closeSheet(){
   if(!sheet)return;
-  sheet.remove();sheet=null;
+  var after=sheet.gone;sheet.remove();sheet=null;if(after)after();
   var again=opener&&opener.dataset&&opener.dataset.name&&[].filter.call(panel.querySelectorAll('.log-btn'),function(b){return b.dataset.name===opener.dataset.name;})[0]||opener;
   if(again&&again.isConnected)again.focus({preventScroll:true});
 }
@@ -103,7 +103,6 @@ function openSets(btn){
   // What is saved, as this sheet last knew it. Anything else in there came from another device
   var known=JSON.stringify(mine?mine.s:[]),ours=false;
   function merge(){
-    if(!box.isConnected){document.removeEventListener('gym:journal',merge);return;}
     if(ours)return;
     var cur=J.get(k),now=cur?cur.s:[],txt=JSON.stringify(now);if(txt===known)return;
     var gone=JSON.parse(known).map(String),came=[];known=txt;
@@ -119,7 +118,7 @@ function openSets(btn){
     var at=here?'input[data-i="'+rows.indexOf(here)+'"][data-f="'+part+'"]':'';
     draw();if(at&&list.querySelector(at))list.querySelector(at).focus({preventScroll:true});
   }
-  document.addEventListener('gym:journal',merge);
+  document.addEventListener('gym:journal',merge);sheet.gone=function(){document.removeEventListener('gym:journal',merge);};
   function save(){
     var s=rows.filter(function(x){return x.ok;}).map(function(x){return [clean(x.w,'w'),clean(x.r,'r')];});
     var good=true;ours=true;known=JSON.stringify(s);

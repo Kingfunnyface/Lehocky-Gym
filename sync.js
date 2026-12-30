@@ -6,10 +6,14 @@
 /* The gym's database address, once there is one: 'my-gym-default-rtdb.firebaseio.com'. It isn't a secret.
    With it filled in, the TV shows its QR code without anyone typing. */
 var DB='';
-var J=window.Journal,CFG='lehocky_sync',ST='lehocky_sync_state',TRY='lehocky_sync_try',subtle=window.crypto&&crypto.subtle,te=new TextEncoder(),td=new TextDecoder();
+var J=window.Journal,CFG='lehocky_sync',ST='gym_sync_state',ST1='lehocky_sync_state',TRY='lehocky_sync_try',subtle=window.crypto&&crypto.subtle,te=new TextEncoder(),td=new TextDecoder();
 function load(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
 function store(k,v){try{if(v)localStorage.setItem(k,JSON.stringify(v));else localStorage.removeItem(k);return true;}catch(e){return false;}}
-var cfg=load(CFG),st=load(ST),key=null,macKey=null,room='',offset=(cfg&&cfg.off)||0,status=cfg?'connecting':'off',tvSeen=null,streams=[],retry=0,ready=false;
+/* What this device last knew of every item. The version from before there were profiles kept that list under ST1, and a page
+   of it may still open once from the device's copy. It must not find other people's items there: it would take them for
+   something deleted. Coming from that version everything is asked for again, because it skipped what it didn't know */
+function known1(){var s=load(ST);if(!s&&(s=load(ST1)))s.last=0;return s;}
+var cfg=load(CFG),st=known1(),key=null,macKey=null,room='',offset=(cfg&&cfg.off)||0,status=cfg?'connecting':'off',tvSeen=null,streams=[],retry=0,ready=false;
 var isTV=function(){return !!(window.TV&&TV.on);},plan=function(){return window.Log&&Log.plan;};
 function now(){return Date.now()+offset;}
 function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
@@ -46,9 +50,9 @@ function lock(o){
     var u=new Uint8Array(12+c.byteLength);u.set(iv);u.set(new Uint8Array(c),12);return b64(u);
   });
 }
-function open(c){
+function open(c,k){
   try{var u=unb64(c);}catch(e){return Promise.resolve(null);}
-  return subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},key,u.subarray(12)).then(function(b){return JSON.parse(td.decode(b));}).catch(function(){return null;});
+  return subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},k||key,u.subarray(12)).then(function(b){return JSON.parse(td.decode(b));}).catch(function(){return null;});
 }
 function idOf(path){return subtle.sign('HMAC',macKey,te.encode(path)).then(function(h){return hex(h).slice(0,40);});}
 function call(method,path,body,q){
@@ -146,7 +150,7 @@ window.addEventListener('storage',function(e){
   if(e.key===CFG&&!moving){
     var n=load(CFG);
     if(cfg&&(!n||n.k!==cfg.k)){stop();gen++;epoch++;busy=false;cfg=null;key=null;ready=false;st=null;tvSeen=null;setStatus('off');pill();}
-    if(n&&!cfg){cfg=n;st=load(ST);setStatus('connecting');connect();}
+    if(n&&!cfg){cfg=n;st=known1();setStatus('connecting');connect();}
   }
 });
 /* Notes what changed here and when, connected or not. The time is what decides between two edits later */
@@ -160,7 +164,7 @@ function scan(){
     gone.forEach(function(p){delete st.s[p];delete st.o[p];});st.last=0;save();if(ready)setTimeout(connect,0);
   });
   Object.keys(f).forEach(function(p){var h=hash(f[p]),s=st.s[p];if(!s||s[0]!==h){st.s[p]=[h,now()];st.o[p]=1;n++;}});
-  Object.keys(st.s).forEach(function(p){if(!(p in f)&&st.s[p][0]!==''){st.s[p]=['',now()];st.o[p]=1;n++;}});
+  Object.keys(st.s).forEach(function(p){if(!(p in f)&&st.s[p][0]!==''&&STORES.indexOf(JSON.parse(p)[0])>=0){st.s[p]=['',now()];st.o[p]=1;n++;}});
   if(n)save();
   flush();
 }
@@ -236,7 +240,7 @@ function again(){
 }
 function fail(e){if(e&&e.denied){stop();setStatus('denied');}else if(status!=='denied')again();}
 function connect(){
-  if(!cfg||!subtle)return;
+  if(!cfg||!subtle||moving)return;                          // while joining, nothing may arrive on the side: it would land before people are sorted out
   stop();gen++;held=Infinity;caught=false;
   var same=stillOn();catchUp(load(ST));
   (key?Promise.resolve():keys(cfg.k)).then(same).then(hello).then(same).then(function(){
@@ -286,6 +290,7 @@ function tellTV(){
     x.start=Start.ready();x.going=Start.running();x.face=/\d/.test(document.getElementById('timerBig').textContent)?'':document.getElementById('timerBig').textContent;
   }
   x.sound=Show.soundReady();x.show=Show.busy();
+  x.busy=!!(plan()&&(timerRunning||x.show&&!!document.querySelector('.stage.tunnel')||Start.running()&&Start.quiet()<15*60000));
   if(x.sub&&/\d/.test(x.sub)&&timerRunning&&/left|next/i.test(x.sub))x.sub='';
   var sig=JSON.stringify(x),secs=plan()?timerSecs:0,off=base&&Math.abs(clockOf(base)-secs)>2.2;
   if(sig===lastTV&&!off&&Date.now()-lastAt<45000)return;
@@ -321,6 +326,7 @@ function flash(x){
 }
 var FILES={lifting:'index.html',hyrox:'hyrox.html',garage:'garage.html'};
 function obey(x,again){
+  if(x.do==='end'&&x.w&&x.w!==Who.me)return;                    // somebody finished on their phone while another person trains here
   var d=/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/.test(x.d)?x.d:'',show={begin:'#go-',tunnel:'#tunnel-'}[x.do];
   if(x.do==='night'){if(plan()&&!Show.busy())Start.night();return;}
   if(document.querySelector('.stage')){
@@ -402,7 +408,7 @@ function remote(){
 
 // ── Joining ──
 function begin(db,secret){stop();clearTimeout(againTimer);againTimer=0;gen++;epoch++;busy=false;moving=true;cfg={db:db,k:secret,id:Math.random().toString(36).slice(2,12)};key=null;ready=false;return keys(secret);}
-function drop(){stop();clearTimeout(againTimer);againTimer=0;gen++;epoch++;busy=false;moving=false;cfg=null;key=null;ready=false;st=null;tvSeen=null;store(CFG,null);store(ST,null);setStatus('off');pill();}
+function drop(){stop();clearTimeout(againTimer);againTimer=0;gen++;epoch++;busy=false;moving=false;cfg=null;key=null;ready=false;st=null;tvSeen=null;store(CFG,null);store(ST,null);store(ST1,null);setStatus('off');pill();}
 function joined(){if(!store(CFG,cfg)||!save())throw new Error('full');moving=false;ready=true;setStatus('connecting');connect();}
 // The connection as it is now, to go back to if a new one doesn't work out
 function current(){return cfg&&!moving?{cfg:cfg,st:st,key:key,macKey:macKey,room:room}:null;}
@@ -430,12 +436,33 @@ function usedPlans(f){
   Object.keys(f).forEach(function(p){var a=JSON.parse(p),v=f[p];if(planIn(a[0])&&v!==undefined&&(a[1]==='done'||/^(programStart|raceDate)$/.test(a[1])&&v!=='null'||a[1]==='week'&&v!=='1'))u[planIn(a[0])]=1;});
   return u;
 }
-function join(link,mine){
-  var m=parse(link),old=current();if(!m)return Promise.reject(new Error('link'));
+// Who is in the gym that a link leads to, without joining it
+function peek(link){
+  var m=parse(link),k=null,rm='';if(!m)return Promise.reject(new Error('link'));
+  return Promise.all([sha('lehocky room '+m.k),sha('lehocky key '+m.k)]).then(function(h){
+    rm=hex(h[0]);return subtle.importKey('raw',h[1],'AES-GCM',false,['decrypt']);
+  }).then(function(x){k=x;var was=cfg;cfg={db:m.db};try{return call('GET','rooms/'+rm+'/items');}finally{cfg=was;}}).then(function(items){
+    return Promise.all(Object.keys(items||{}).map(function(i){return open(items[i].c,k);}));
+  }).then(function(all){
+    var map={};
+    all.forEach(function(x){
+      x=known(x);if(!x||x.v===undefined)return;
+      var p=JSON.parse(x.p),o=map[p[0]]=map[p[0]]||{};for(var i=1;i<p.length-1;i++)o=o[p[i]]=o[p[i]]&&typeof o[p[i]]==='object'?o[p[i]]:{};o[p[p.length-1]]=x.v;
+    });
+    Object.keys(map).forEach(function(s){map[s]=JSON.stringify(map[s]);});
+    return map;
+  }).catch(function(e){throw e.denied?new Error('refused'):e;});
+}
+/* swap: {on, off}, moves people here to other parts of the crest. It runs once the gym has answered, in the same breath as the
+   joining itself, so a connection that fails leaves this device and its old gym as they were */
+function join(link,mine,swap){
+  var m=parse(link),old=current(),was=null;if(!m)return Promise.reject(new Error('link'));
   if(old&&old.cfg.k===m.k&&status!=='denied'){connect();return Promise.resolve(0);}
   return begin(m.db,m.k).then(function(){return call('GET','rooms/'+room+'/items');}).then(function(items){
     return Promise.all(Object.keys(items||{}).map(function(i){return open(items[i].c).then(function(x){return known(x)&&{x:x,t:items[i].t};});}));
   }).then(function(all){
+    if(window.Moved)Moved.quiet();
+    was=J.snapshot();if(swap&&!swap.on())throw new Error('full');
     var got=all.filter(Boolean),here=flatten(),gym={},use=[],clear=[],has={};
     st={last:0,s:{},o:{}};
     got.forEach(function(r){if(r.x.v!==undefined){gym[r.x.p]=JSON.stringify(r.x.v);has[planOf(r.x.p)]=1;}});
@@ -448,11 +475,10 @@ function join(link,mine){
       if(q){if(!ownPlan(q))use.push(x);return;}                  // our own: what the gym has and we don't then goes everywhere as gone
       if(j===null||x.v!==undefined&&!(JSON.parse(x.p)[1]==='e'&&(JSON.parse(j).at||0)>(x.v.at||0)))use.push(x);
     });
-    if(window.Moved)Moved.quiet();
     if(apply(clear.concat(use)).length)throw new Error('full');
     joined();
     return got.length;
-  }).catch(function(e){putBack(old);throw e.denied?new Error('refused'):e;});
+  }).catch(function(e){if(was){J.restore(was);if(swap)swap.off();}putBack(old);throw e.denied?new Error('refused'):e;});
 }
 function parse(link){
   var m=/[#&]k=([\w-]{43})(?:&d=([\w.:-]+))?/.exec(String(link||'')),db=m&&address(m[2]||DB);
@@ -467,8 +493,10 @@ function devices(){
 // Empties the database and gives it up, so it can be claimed again. "bye" proves this device knows whose it is
 function erase(){var b={owner:null,bye:room};b['rooms/'+room]=null;return call('PATCH','',b).then(drop);}
 function leave(){if(cfg&&key)call('DELETE','rooms/'+room+'/dev/'+cfg.id).catch(function(){});drop();}
-window.Sync={on:function(){return !!cfg;},status:function(){return status;},address:address,preset:function(){return !!address(DB);},create:create,join:join,leave:leave,erase:erase,parse:parse,link:link,devices:devices,send:send,
-  tvElsewhere:function(){return !!cfg&&!isTV()&&tvThere();},works:function(){return !!subtle;},wait:wait,pending:function(){return st?Object.keys(st.o).length:0;}};
+window.Sync={on:function(){return !!cfg;},status:function(){return status;},address:address,preset:function(){return !!address(DB);},create:create,join:join,peek:peek,same:function(l){var m=parse(l);return !!(cfg&&m&&m.k===cfg.k);},leave:leave,erase:erase,parse:parse,link:link,devices:devices,send:send,
+  tvElsewhere:function(){return !!cfg&&!isTV()&&tvThere();},
+  // Who is in the middle of a workout on the TV, when that is somebody else
+  taken:function(){var x=tvThere()&&!isTV()&&tvSeen.x;return x&&x.busy&&x.who&&x.who!==Who.me?x.name||'Somebody else':'';},works:function(){return !!subtle;},wait:wait,pending:function(){return st?Object.keys(st.o).length:0;}};
 // The connect page decides for itself when it was opened with a code
 if(cfg)connect();
 })();

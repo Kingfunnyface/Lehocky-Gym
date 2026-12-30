@@ -82,10 +82,10 @@ function Night(cv){
     try{var q=JSON.parse(localStorage.getItem('lehocky_draw'))||{};if(q.d>Date.now()/864e5-14){step=Math.min(WIDE.length-1,q.s|0);half=!!q.h;}}catch(e){}
     size();
   };
-  function pace(now){                                        // the middle one of 24 frames, so a single hiccup doesn't count
+  function pace(now){                                        // when a third of 24 frames come late it shows. A single hiccup doesn't count
     if(half||now-since<900||now-last>250)return;
     took.push(now-last);if(took.length<24)return;
-    var m=took.sort(function(a,b){return a-b;})[12];took=[];
+    var m=took.sort(function(a,b){return a-b;})[16];took=[];
     if(m<=20.5)return;
     if(step<WIDE.length-1){step++;size();}else half=true;    // even at its smallest: an even 30 a second looks better than an uneven 45
     since=now-600;try{var q=JSON.parse(localStorage.getItem('lehocky_draw'))||{};q.s=step;q.h=half?1:0;q.d=Math.floor(Date.now()/864e5);localStorage.setItem('lehocky_draw',JSON.stringify(q));}catch(e){}

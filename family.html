@@ -72,7 +72,7 @@ $('famRows').addEventListener('click',function(e){
 $('famEdit').addEventListener('click',function(){
   if(!editing){
     editing=true;this.textContent='Save names';
-    $('famRows').innerHTML=F.order().map(function(p){return '<label class="fam-row edit p-'+p+'">'+icon(p)+'<span>'+F.label[p]+'</span><input data-n="'+p+'" maxlength="24" autocomplete="off" placeholder="Name"></label>';}).join('')+'<p class="fam-note">'+(window.Sync&&Sync.on()?'Only your connected devices can read the names.':'Names stay on this device.')+' Leave a part empty and it won\'t be needed for a full crest.'+(Who.many()?' Workouts stay with the part, so change a name only for the same person.':'')+'</p>';
+    $('famRows').innerHTML=F.order().map(function(p){return '<label class="fam-row edit p-'+p+'">'+icon(p)+'<span>'+F.label[p]+'</span><input data-n="'+p+'" maxlength="24" autocomplete="off" placeholder="Name"></label>';}).join('')+'<p class="fam-note">'+(window.Sync&&Sync.on()?'Only your connected devices can read the names.':'Names stay on this device.')+' Leave a part empty and it won\'t be needed for a full crest.'+(Who.others.some(Who.has)?' Workouts stay with the part, so change a name only for the same person.':'')+'</p>';
     var n=F.read().n;[].forEach.call($('famRows').querySelectorAll('input'),function(x){x.value=n[x.dataset.n]||'';});
     $('famRows').querySelector('input').focus();
   }else{

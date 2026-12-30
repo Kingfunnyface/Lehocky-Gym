@@ -410,8 +410,7 @@ function getDayDate(week,day){
   return d;
 }
 function getDayData(week,day){
-  var r=getRaceDate(),race=new Date(r.getFullYear(),r.getMonth(),r.getDate());
-  var out=Math.round((race-getDayDate(week,day))/86400000);
+  var r=getRaceDate(),out=r?Math.round((new Date(r.getFullYear(),r.getMonth(),r.getDate())-getDayDate(week,day))/86400000):99;
   if(Object.prototype.hasOwnProperty.call(TAPER_PLAN,String(out)))return TAPER_PLAN[String(out)];
   var wk=HYROX_PROGRAM[getWeekKey(week)]||{};
   return wk[day]||null;
@@ -420,8 +419,10 @@ const DAYS_ORDER = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const REST_DAYS = ['Sat','Sun'];
 const JS_TO_KEY = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const DEFAULT_RACE_DATE = '2026-11-19';
+function raceDay(){return state.raceDate||(Who.me==='ring'?DEFAULT_RACE_DATE:'');}      // the race built into this plan is one person's
 function getRaceDate(){
-  var d=parseLocalDate((state&&state.raceDate)||DEFAULT_RACE_DATE);
+  if(!raceDay())return null;
+  var d=parseLocalDate(raceDay());
   d.setHours(7,0,0,0);
   return d;
 }
@@ -525,7 +526,7 @@ setInterval(updateClock,1000);updateClock();
 function updateCountdown(){
   var now=new Date(),RACE=getRaceDate(),diff=RACE-now;
   var lbl=document.getElementById('cdRaceDate');
-  if(Who.me!=='ring'&&!state.raceDate){                             // the race built into this plan is one person's
+  if(!RACE){
     if(lbl)lbl.textContent='Racing? Set your race date in Settings.';document.getElementById('cdBlocks').style.display='none';return;
   }
   if(lbl){
@@ -581,11 +582,11 @@ function openSettings(){
     var disp=document.getElementById('currentStartDisplay');
     if(disp)disp.textContent='Currently on Week '+state.week+' of 24';
   }
-  var rd=(state.raceDate||DEFAULT_RACE_DATE).split('-');
+  var rd=raceDay().split('-');
   var rm=document.getElementById('raceMonth'),rdd=document.getElementById('raceDay'),ry=document.getElementById('raceYear');
   if(rm&&rd[1])rm.value=rd[1];if(rdd&&rd[2])rdd.value=rd[2];if(ry&&rd[0])ry.value=rd[0];
   var rdisp=document.getElementById('raceDateDisplay');
-  if(rdisp)rdisp.textContent='Race day: '+getRaceDate().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  if(rdisp)rdisp.textContent=!raceDay()?'':'Race day: '+getRaceDate().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
   document.getElementById('settingsDrawer').classList.add('open');
   document.getElementById('overlay').classList.add('show');
 }
@@ -752,7 +753,7 @@ function renderWorkout(){
 
   // Race day check
   var now=new Date();
-  if(now.toDateString()===getRaceDate().toDateString()){
+  if(raceDay()&&now.toDateString()===getRaceDate().toDateString()){
     area.innerHTML='<div class="race-day-screen"><div class="race-big">Race day!</div><div style="font-size:1.5rem;color:#fff">Today is the day. Go get it.</div></div>';
     return;
   }
