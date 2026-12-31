@@ -70,7 +70,7 @@ var STAMP={'.sv':'timestamp'};
 var PLANS={lehocky_garage_state:'garage',lehocky_state:'lifting',lehocky_hyrox:'hyrox'},STORES=['lehocky_family','lehocky_people'],stem=Who.stem;
 ['lehocky_journal','lehocky_garage_state','lehocky_state','lehocky_hyrox','lehocky_bodyweight','lehocky_goals'].forEach(function(s){['ring'].concat(Who.others).forEach(function(id){STORES.push(Who.key(s,id));});});      // one of each for everybody
 function planIn(s){return PLANS[stem(s)]?PLANS[stem(s)]+' '+Who.owner(s):'';}                  // whose plan, and which: "garage ring"
-var DEEP={lehocky_journal:{e:1,runs:1,from:0,v:0},lehocky_bodyweight:{w:1},lehocky_family:{n:1,d:2},lehocky_people:{}},PLANDEEP={done:2,skipped:1,swap:1,log:0,pastLogs:0,day:0,notesOpen:0};
+var DEEP={lehocky_journal:{e:1,runs:1,from:0,v:0},lehocky_bodyweight:{w:1},lehocky_family:{n:1,d:2},lehocky_people:{}},PLANDEEP={viewedOn:0,done:2,skipped:1,swap:1,log:0,pastLogs:0,day:0,notesOpen:0};
 function rule(s,f,o){
   var d=PLANS[stem(s)]?PLANDEEP:DEEP[stem(s)]||{};
   if(PLANS[stem(s)]&&o.programStart&&(f==='week'||f==='weekOverride'))return 0;      // the calendar decides; looking ahead on the phone doesn't move the TV

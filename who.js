@@ -8,7 +8,7 @@
 var HERE='lehocky_who',LIST='lehocky_people',OTHERS=['joy','moon','shield','water'],LABEL={ring:'Ring',joy:'Joy',moon:'Moon',shield:'Shield',water:'Water'};
 var PLANS={lifting:{file:'index.html',key:'lehocky_state',name:'Lifting',about:'Four days a week, barbell and dumbbells'},
   hyrox:{file:'hyrox.html',key:'lehocky_hyrox',name:'HYROX',about:'Five days a week of race training'},
-  garage:{file:'garage.html',key:'lehocky_garage_state',name:'Garage',about:'Three days of lifting, three of easy cardio'}};
+  garage:{file:'garage.html',key:'lehocky_garage_state',name:'Garage',about:'Mobility & Recovery, then three lifts and three cardio days a week'}};
 function read(k){var o=null;try{o=JSON.parse(localStorage.getItem(k));}catch(e){}return o&&typeof o==='object'?o:{};}
 function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){if(window.gymToast)gymToast("Couldn't save. This browser's storage is full or turned off.",true);return false;}}
 function names(){var n=read('lehocky_family').n;return n&&typeof n==='object'?n:{};}
@@ -60,14 +60,24 @@ function wipe(id){
   Object.keys(PLANS).forEach(function(p){localStorage.removeItem(key(PLANS[p].key,id));});localStorage.removeItem(key('lehocky_started',id));
   return write(key('lehocky_journal',id),{v:1,e:{},runs:{},from:{}})&&write(key('lehocky_bodyweight',id),{})&&write(key('lehocky_goals',id),{});
 }
-// A new person starts at week 1. On a rest day at the end of the week that is the Monday to come
+// The stored anchor remains the first lifting Monday. Recovery occupies the preceding week.
+function initialGarageWeek(id){
+  const day=today();
+  return id==='ring' && day>='2026-12-28' && day<='2027-01-10';
+}
+function garageStart(id){
+  if(initialGarageWeek(id))return '2027-01-11';
+  const now=new Date(), monday=Journal.monday(now);
+  monday.setDate(monday.getDate()+(now.getDay()===0?14:7));
+  return Journal.dayStr(monday);
+}
 function create(id,p,fresh){
   if(fresh&&!wipe(id))return false;
   var l=read(LIST);if(!l[id]||fresh)l[id]={at:Date.now()};l[id].p=p;if(!write(LIST,l))return false;
   var k=key(PLANS[p].key,id);
   if(!localStorage.getItem(k)){
     var d=new Date(),mon=Journal.monday(d),wd=d.getDay();if(wd===0||wd===6&&p!=='garage')mon.setDate(mon.getDate()+7);
-    if(!write(k,{week:1,done:{},skipped:{},programStart:Journal.dayStr(mon),weekOverride:false}))return false;
+    if(!write(k,{week:p==='garage'?0:1,done:{},skipped:{},programStart:p==='garage'?garageStart(id):Journal.dayStr(mon),weekOverride:false}))return false;
   }
   return true;
 }
@@ -115,7 +125,7 @@ function choose(same){
   box.querySelector('[aria-pressed=true]').focus({preventScroll:true});
 }
 function pickPlan(id,fresh,n){
-  var box=sheet('Pick a plan',top('Pick a plan for '+Journal.esc(n||call(id)),(fresh&&used(id)?'What was saved on '+LABEL[id]+' before is erased. ':'')+'It starts at week 1 with its own history. Any plan can be opened later.')+
+  var box=sheet('Pick a plan',top('Pick a plan for '+Journal.esc(n||call(id)),(fresh&&used(id)?'What was saved on '+LABEL[id]+' before is erased. ':'')+'Each plan keeps its own history. Any plan can be opened later.')+
     '<div class="who-rows">'+['lifting','hyrox','garage'].map(function(p){return '<button type="button" class="fam-row bare" data-plan="'+p+'"><b>'+PLANS[p].name+'</b><span>'+PLANS[p].about+'</span></button>';}).join('')+'</div>');
   box.addEventListener('click',function(e){var b=e.target.closest('[data-plan]');if(b&&(!n||named(id,n))&&create(id,b.dataset.plan,fresh))leave(id,b.dataset.plan);});
   box.querySelector('[data-plan]').focus({preventScroll:true});
@@ -232,6 +242,6 @@ if(nav){
 // Coming back to a page the browser kept: it may still show the person before
 window.addEventListener('pageshow',function(e){if(e.persisted&&stored()!==me)location.reload();});
 
-window.Who={me:me,key:key,stem:stem,owner:owner,others:OTHERS,name:name,call:call,people:people,many:many,has:setUp,icon:icon,label:LABEL,choose:choose,go:leave,set:set,about:about,mixed:mixed,whose:whose,follow:follow,settled:settled,
+window.Who={initialGarageWeek,garageStart,me:me,key:key,stem:stem,owner:owner,others:OTHERS,name:name,call:call,people:people,many:many,has:setUp,icon:icon,label:LABEL,choose:choose,go:leave,set:set,about:about,mixed:mixed,whose:whose,follow:follow,settled:settled,
   asked:function(){return read(HERE).day===today();},closeSheet:close,plans:PLANS};
 })();

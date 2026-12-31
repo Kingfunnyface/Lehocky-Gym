@@ -207,7 +207,7 @@ document.addEventListener('gym:set',function(e){
 function signature(){
   if(PLAN==='hyrox')return [].map.call(panel.querySelectorAll('.ex-text'),function(e){return e.textContent;}).join('; ');
   if(PLAN==='lifting')return panel.querySelector('.mc-fmt').textContent+': '+[].map.call(panel.querySelectorAll('.mc-item'),function(e){return [].map.call(e.children,function(c){return c.textContent;}).join(' ');}).join('; ');
-  return [].map.call(panel.querySelectorAll('.ex-row'),function(e){return e.querySelector('.ex-name').textContent+' '+e.querySelector('.ex-badge').textContent;}).join('; ');
+  return [].map.call(panel.querySelectorAll('.ex-list .ex-row'),function(e){return e.querySelector('.ex-name').textContent+' '+e.querySelector('.ex-badge').textContent;}).join('; ');
 }
 function clock(s){var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x;}
 function fmtResult(x){

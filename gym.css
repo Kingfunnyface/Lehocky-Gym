@@ -773,3 +773,38 @@ button.fam-row:hover{background:var(--panel)}
   .build .c-water path{clip-path:none}.build g.c-shield,.build .c-disc{transform:none;opacity:1}.play .r-arc{stroke-dashoffset:0}
   .play .c-name path,.play .c-gym path,.play .c-est,.play .stage-tag span{opacity:1}
 }
+
+/* Garage movement guide and recovery week */
+.recovery-week{grid-column:1/-1;color:var(--jade);font-weight:700}
+.page--garage .top-bar,.page--garage .wmeta{flex-wrap:wrap}
+.page--garage .movement-day{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+.move-list .metcon-box{padding:1rem}
+.move-list .mc-fmt{font-size:1.5rem}
+.move-list .ex-row,.move-list .ex-row.next{flex:none;max-height:none;padding:.55rem .25rem;gap:.45rem}
+.move-list .ex-row::before{width:1.25rem;height:1.45rem}
+.move-list .ex-row .ex-name{font-size:1.12rem}
+.move-list .ex-row .ex-badge{font-size:1rem}
+.move-list .ex-row .ex-right{flex-direction:row;align-items:center;gap:.45rem}
+.move-how,.guide-start{border-radius:.5rem;border:1px solid var(--line);background:var(--card);padding:.4rem .55rem;font-size:1rem;font-weight:700;min-height:2.7rem;color:var(--jade)}
+.guide-start{background:var(--jade);color:var(--night);font-size:1.16rem;margin:.2rem 0 .5rem}
+.guide-start:hover,.move-how:hover{background:var(--moon);color:var(--night)}
+.move-list .ex-row.next .move-how{color:var(--moon)}
+.move-list .ex-row.next .move-how:hover{background:var(--night)}
+.desk-reset{align-self:flex-start;margin-top:.65rem;color:var(--cool)}
+.rest-screen .desk-reset{align-self:center}
+.move-goal,.move-check,.move-targets{margin-top:1rem;font-size:1.13rem;color:var(--mute)}
+.move-goal{display:flex;justify-content:space-between;align-items:center;gap:.5rem;border-bottom:1px solid var(--line);padding-bottom:.6rem}
+.move-goal b,.move-check b{color:var(--jade)}
+.move-targets summary{cursor:pointer}
+.move-cue{font-size:1.4rem;margin:1.5rem 0;color:var(--moon);line-height:1.45}
+.move-side,.move-clock{text-align:center;font-weight:700;color:var(--jade);font-size:1.4rem}
+.move-clock{font-size:3.5rem;font-variant-numeric:tabular-nums;margin-bottom:1.5rem}
+.move-list .ex-row:hover:not(.next){background:var(--night)}
+.page--garage .ex-list .ex-row{max-height:none;min-height:min-content}
+@media (max-width:820px),(max-height:520px) and (max-width:959px){
+  .move-list .metcon-box{padding:.85rem}
+  .move-list .ex-row .ex-name,.move-check,.move-goal,.move-cue{font-size:1.02rem}
+  .move-list .ex-row .ex-badge,.move-how{font-size:.94rem}
+  .move-how,.guide-start{min-height:44px}
+  .page--garage .ex-row.next .ex-badge{font-size:1.12rem}
+}

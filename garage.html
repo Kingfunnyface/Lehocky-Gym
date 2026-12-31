@@ -36,7 +36,8 @@
   <div class="drawer-section">
     <div class="drawer-section-title">Program Settings</div>
     <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.75rem .85rem;display:flex;flex-direction:column;gap:.6rem">
-      <div style="font-weight:700;font-size:.95rem;color:#fff">Program Start Date</div>
+      <div style="font-weight:700;font-size:.95rem;color:#fff">Week 0 start date</div>
+      <p>Choose the week of your first walk. Week 1 starts the following Monday.</p>
       <div style="display:flex;gap:.4rem">
         <select id="startMonth" aria-label="Start month" style="flex:1;background:var(--surface);border:1px solid var(--border);color:#fff;padding:8px 6px;border-radius:5px;font-size:.95rem;font-weight:600">
           <option value="">Month</option>
@@ -72,8 +73,8 @@
       <div id="currentStartDisplay" style="font-size:.72rem;color:#888;"></div>
     </div>
     <button class="drawer-btn" onclick="saveStartDate()" style="border-color:var(--accent);color:var(--accent);font-size:.95rem;padding:.65rem">Save start date</button>
-    <button class="drawer-btn" id="startProgramBtn" onclick="startProgramToday()" style="font-size:.95rem;padding:.65rem">Start program today (week 1)</button>
-    <button class="drawer-btn" onclick="resetProgram()" style="border-color:var(--coral);color:var(--coral);font-size:.95rem;padding:.65rem">Reset program to week 1</button>
+    <button class="drawer-btn" id="startProgramBtn" onclick="startProgramToday()" style="font-size:.95rem;padding:.65rem">Start Week 0 this week</button>
+    <button class="drawer-btn" onclick="resetProgram()" style="border-color:var(--coral);color:var(--coral);font-size:.95rem;padding:.65rem">Reset to Mobility &amp; Recovery</button>
   </div>
   <div class="drawer-section">
     <div class="drawer-section-title">Weight Goal</div>
@@ -117,10 +118,11 @@
         <div class="phase-dropdown-wrap">
 <button class="phase-dropdown-btn" id="phaseDropBtn" onclick="togglePhaseDD()">
 <span class="phase-dot-sm" id="phDotSm" style="background:var(--f-color)"></span>
-<span id="phaseDropLabel">Rebuild — Week 1</span>
+<span id="phaseDropLabel">Recovery — Week 0</span>
 <span>▾</span>
 </button>
 <div class="phase-dropdown" id="phaseDropdown">
+<div class="phase-dd-item" onclick="selectWeek(0)">Mobility &amp; Recovery (Wk 0)</div>
 <div class="phase-dd-item" onclick="jumpToPhase(0)" style="color:var(--f-color)"><span style="width:7px;height:7px;border-radius:50%;background:var(--f-color);display:inline-block;flex-shrink:0"></span>Rebuild (Wk 1–4)</div>
 <div class="phase-dd-item" onclick="jumpToPhase(1)" style="color:var(--b-color)"><span style="width:7px;height:7px;border-radius:50%;background:var(--b-color);display:inline-block;flex-shrink:0"></span>Build (Wk 5–8)</div>
 <div class="phase-dd-item" onclick="jumpToPhase(2)" style="color:var(--p-color)"><span style="width:7px;height:7px;border-radius:50%;background:var(--p-color);display:inline-block;flex-shrink:0"></span>Strength (Wk 9–12)</div>
@@ -207,6 +209,7 @@
 
 <script src="who.js"></script>
 <script src="journal.js"></script>
+<script src="garage-mobility.js"></script>
 <script>
 // ── PROGRAM DATA (12-Week Garage Strength Plan) ───────────────────────────────
 const DAYS_ORDER = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -219,26 +222,30 @@ const INTENSITY = [60,70,80,40,65,75,85,45,75,85,95,70];
 const EFFORT = ['3 reps in reserve','2 reps in reserve','1 rep in reserve','Deload'];
 const PHASE_NAMES = ['Rebuild','Build','Strength'];
 const WEEK_NOTES = [
-  "W1 — Rebuild: Stop each set with 3 reps left. Moderate weights. Write down what you use, it's your baseline.",
-  "W2 — Rebuild: All new exercises. Stop each set with 2 reps left.",
-  "W3 — Rebuild: Stop each set with 1 rep left. Extra set on most lifts.",
+  "W1 — Rebuild: Start light. Record the weight and stop with 3–4 good reps left.",
+  "W2 — Rebuild: Stay at two sets. Keep 3–4 good reps in reserve.",
+  "W3 — Rebuild: Add a set only if recovered. Keep 2 good reps in reserve.",
   "W4 — Light week: Two sets each, easy weights. Let the body catch up.",
-  "W5 — Build: Back squat and deadlift return. Aim to lift more than in week 1. Short Saturday intervals start. 3 reps left.",
+  "W5 — Build: Back squat and deadlift. Start conservatively. Saturday intervals are available. 3 reps left.",
   "W6 — Build: Pauses and block pulls. Stop each set with 2 reps left.",
   "W7 — Build: Stop each set with 1 rep left. Hardest week of the block.",
   "W8 — Light week: Two sets each, easy weights.",
   "W9 — Strength: Back squat and deadlift return, heavier. Stop each set with 3 reps left.",
   "W10 — Strength: Stop each set with 2 reps left. Rest the full 2-3 min on the main lift.",
   "W11 — Strength: Stop each set with 1 rep left. Hardest week of the program.",
-  "W12 — Test week: Heavy sets of 5 on squat and deadlift (not maxes) and a max-rep pull-up check. Everything else is light.",
+  "W12 — Test week: Heavy sets of 5 on squat and deadlift (not maxes) and a controlled pull-up check. Everything else is light.",
 ];
 const PHASE_DESCS = [
   "Learn the movements and rebuild work capacity. Main lifts mostly 6-8 reps.",
-  "Heavier, with pauses and new variations. Short intervals start on Saturdays.",
+  "Heavier, with pauses and new variations. Saturday intervals are available if ready.",
   "Heavier main lifts, mostly 4-5 reps. Week 12 is a heavy-5 and pull-up check."
 ];
-const LIFT_TITLES = {"Mon": "Squat, push and pull", "Wed": "Hinge, press and pull", "Fri": "Single leg, push and power"};
-const WARMUP = ["Warm-up","3 easy sled pushes or 5 min bike/rower, then 2 light sets of the main lift","5 min",""];
+const LIFT_TITLES = {"Mon": "Squat, push and pull", "Wed": "Hinge, press and pull", "Fri": "Single leg, push and carry"};
+const WARMUP = {
+  Mon:'Walk or row 5 min. Try 5 each of ankle rocks, easy squats, bridges and band pull-aparts.',
+  Wed:'Walk or row 5 min. Try 5 each of cat–cow, hip hinges, bird dogs and wall slides.',
+  Fri:'Walk 5 min. Hold the rack for marching and side shifts, then try 5 lateral band steps each way.'
+};
 // ── WORKOUT ROTATION ─────────────────────────────────────────────────────────
 // Every week is different. Main lifts follow a fixed 12-week order, so back squat and
 // deadlift come back about every 4 weeks and can be compared. All other slots draw from
@@ -246,82 +253,91 @@ const WARMUP = ["Warm-up","3 easy sled pushes or 5 min bike/rower, then 2 light 
 // Main: [name, sets, note]
 const MAIN = {
   Mon:[
-    ["Back squat","3×8","Safety arms just below depth."],
-    ["Box squat","3×8","Bar on back. Sit to the box, pause, stand."],
-    ["Front squat","4×6","Clean or cross-arm grip, elbows high."],
+    ["Goblet squat","2×6","Keep heels down. Choose a comfortable depth."],
+    ["Pause squat","2×8","Pause at a comfortable depth. Use a goblet hold if needed."],
+    ["Front squat","3×6","Keep elbows high. Repeat goblet squats if the rack position is difficult."],
     ["Goblet squat","2×10","Light week. Sit tall between your hips."],
-    ["Back squat","4×6","Try 10 lb more than week 1."],
+    ["Back squat","4×6","Build up gradually. Keep three clean reps in reserve."],
     ["Pause back squat","4×5","2 seconds at the bottom. Go lighter than usual."],
     ["Pause front squat","4×5","2 seconds at the bottom, elbows high."],
     ["Landmine squat","2×10","Light week. Hold the bar end at your chest."],
-    ["Back squat","4×5","Try 10 lb more than week 5."],
-    ["Front squat","4×4","Heavier than week 3."],
-    ["Box squat","4×4","Heavier than week 2. Pause on the box."],
+    ["Back squat","4×5","Only increase from week 5 with steady form."],
+    ["Front squat","4×4","Compare with week 3."],
+    ["Pause squat","4×4","Stay steady through the pause. Compare with week 2."],
     ["Back squat","Heavy 5","Work up to one heavy set of 5, 1-2 reps left. Safety arms set."]],
   Wed:[
-    ["Deadlift","3×6","Reset every rep. Technique first."],
-    ["Barbell Romanian deadlift","3×8","Soft knees, hips back, stop at a hamstring stretch."],
-    ["Sumo deadlift","4×6","Wide stance, knees out, chest up."],
+    ["Deadlift","2×5","Reset each rep. Use dumbbells with a shorter range if reaching the floor is awkward."],
+    ["Barbell Romanian deadlift","2×8","Soft knees, hips back, stop at a hamstring stretch."],
+    ["Sumo deadlift","3×6","Wide stance, knees out, chest up."],
     ["KB deadlift","2×10","Light week. Smooth reps."],
-    ["Deadlift","4×5","Try 10 lb more than week 1."],
+    ["Deadlift","4×5","Build up gradually. Keep three clean reps in reserve."],
     ["Block-pull deadlift","4×5","Bar raised on plates, just below the knee."],
-    ["Barbell Romanian deadlift","4×8","Heavier than week 2. Slow on the way down."],
+    ["Barbell Romanian deadlift","4×8","Compare with week 2. Slow on the way down."],
     ["KB sumo deadlift","2×10","Light week. Wide stance."],
-    ["Deadlift","4×4","Try 10 lb more than week 5."],
-    ["Sumo deadlift","4×4","Heavier than week 3."],
-    ["Block-pull deadlift","4×3","Heavier than week 6."],
+    ["Deadlift","4×4","Only increase from week 5 with steady form."],
+    ["Sumo deadlift","4×4","Compare with week 3."],
+    ["Block-pull deadlift","4×3","Compare with week 6."],
     ["Deadlift","Heavy 5","Work up to one heavy set of 5, 1-2 reps left. Clean reps only."]],
   Fri:[
-    ["Supported split squat","3×8/leg","One hand on the rack. Only as deep as your knees like."],
-    ["Step-up to low box","3×8/leg","Box below knee height. Lower slowly."],
+    ["Supported split squat","2×6/leg","One hand on the rack. Only as deep as your knees like."],
+    ["Supported step-back toe tap","2×8/leg","Hold the rack. Keep weight on your front foot."],
     ["DB split squat","3×8/leg","Both feet on the floor. Light DBs."],
-    ["Lateral step-up to low box","2×8/leg","Light week. Step up sideways."],
-    ["DB step-up to low box","3×8/leg","Drive through the top foot."],
+    ["Lateral weight shift","2×8/side","Hold the rack, feet planted and knees soft."],
+    ["Staggered goblet squat","2×6/leg","Start unweighted, rear toes down."],
     ["DB reverse lunge","3×8/leg","Step back, front shin stays vertical."],
     ["Goblet split squat","3×10/leg","One DB or KB at your chest."],
     ["Supported split squat","2×10/leg","Light week. One hand on the rack."],
-    ["DB reverse lunge","4×8/leg","Heavier than week 6."],
-    ["Slow DB step-up to low box","4×8/leg","3 seconds down on every rep."],
+    ["DB reverse lunge","4×8/leg","Compare with week 6."],
+    ["Slow supported split squat","2×6/leg","Hold the rack and lower for 3 seconds."],
     ["Pause DB split squat","4×8/leg","2 seconds at the bottom."],
-    ["Step-up to low box","2×10/leg","Light week. No weight needed."]]
+    ["Supported knee raise","2×8/side","Hold the rack. Alternate legs slowly."]]
 };
 // Pools: [name, type]. bb barbell, db dumbbell/KB/landmine, bw body weight, band, arm supersets,
 // side = per side, leg = per leg, carry = 100 ft, sled = 50 ft, swing = high reps, sec = seconds
 const POOLS = {
   press:[["DB bench press","db"],["Barbell bench press","bb"],["Incline DB bench press","db"],["DB floor press","db"],["Pause barbell bench press","bb"],["Neutral-grip DB bench press","db"],["Incline barbell bench press","bb"],["DB squeeze press","db"],["Barbell floor press","bb"],["Single-arm DB bench press","side"],["Slow-lowering barbell bench press","bb"],["Alternating DB bench press","side"]],
   row:[["Chest-supported DB row","db"],["Landmine T-bar row","db"],["Barbell bent-over row","bb"],["Ring/TRX row","bw"],["Single-arm DB row","side"],["Barbell Pendlay row","bb"],["Wide-grip landmine row","db"],["Two-KB row","db"],["Underhand barbell row","bb"],["Chest-supported wide DB row","db"],["Single-arm landmine row","side"],["Pause ring/TRX row","bw"]],
-  push:[["Incline push-up, hands on bench","bw"],["Half-kneeling landmine press","side"],["Close-grip bench press","bb"],["Standing ring/TRX chest press","bw"],["KB floor press","side"],["Push-up, hands on low box","bw"],["Seated DB Arnold press","db"],["EZ-bar floor press","db"],["Single-arm landmine press","side"],["Push-up","bw"],["Two-hand landmine chest press","db"],["Close-grip incline push-up","bw"]],
+  push:[["Wall push-up","bw"],["Half-kneeling landmine press","side"],["Close-grip bench press","bb"],["Standing ring/TRX chest press","bw"],["KB floor press","side"],["Incline push-up on stable bench","bw"],["Seated DB Arnold press","db"],["EZ-bar floor press","db"],["Single-arm landmine press","side"],["Push-up","bw"],["Two-hand landmine chest press","db"],["Close-grip incline push-up","bw"]],
   overhead:[["Viking landmine press","db"],["Seated DB shoulder press","db"],["Standing barbell overhead press","bb"],["Single-arm KB press","side"],["Landmine push press","side"],["Standing DB shoulder press","db"],["Push press","bb"],["Tall-kneeling landmine press","db"],["Seated barbell overhead press","bb"],["KB push press","side"],["EZ-bar overhead press","db"],["Alternating DB shoulder press","side"]],
-  // weeks 1 and 12 stay fixed as the start and finish test
-  pull:[["Band-assisted pull-up","assist"],["Kneeling band lat pulldown","band"],["Band-assisted chin-up","assist"],["Feet-on-floor ring pull-up","bw"],["Band-assisted wide-grip pull-up","assist"],["DB pullover","db"],["Foot-assisted pull-up on box","bw"],["Single-arm band pulldown","bandside"],["Band-assisted close-grip chin-up","assist"],["Pause band-assisted pull-up","assist"],["Slow-lowering band-assisted chin-up","assist"],["Band-assisted pull-up","assist"]],
+  // Keep the opening pulldown and final pull-up check fixed across rounds.
+  pull:[["Kneeling band lat pulldown","band"],["Band-assisted chin-up","assist"],["Band-assisted pull-up","assist"],["Feet-on-floor ring pull-up","bw"],["Band-assisted wide-grip pull-up","assist"],["DB pullover","db"],["Standing band pulldown","band"],["Single-arm band pulldown","bandside"],["Band-assisted close-grip chin-up","assist"],["Pause band-assisted pull-up","assist"],["Slow-lowering band-assisted chin-up","assist"],["Band-assisted pull-up","assist"]],
   acc1:[["DB Romanian deadlift","db"],["EZ-bar curl + DB lateral raise","arm"],["Barbell hip thrust","db"],["Hammer curl + DB triceps extension","arm"],["Staggered-stance DB RDL","leg"],["EZ-bar skull crusher + DB curl","arm"],["Barbell glute bridge","db"],["Band pushdown + EZ-bar curl","arm"],["Landmine Romanian deadlift","db"],["Incline DB curl + overhead triceps ext.","arm"],["Single-leg glute bridge","legbw"],["EZ-bar reverse curl + rear delt raise","arm"]],
-  acc2:[["Goblet box squat","db"],["Farmer carry","carry"],["Backward sled drag","sled"],["Suitcase carry","carryside"],["Wall ball","swing"],["Sandbag bear-hug carry","carry"],["Sled push","sled"],["KB front-rack carry","carry"],["Banded lateral walk","bandside"],["Sandbag squat","db"],["Overhead plate carry","carry"],["Sled push + backward drag","sled"]],
-  acc3:[["Kettlebell swing","swing"],["Sandbag clean to shoulder","clean"],["Sled march","sled"],["Sandbag deadlift","db"],["Med ball slam","swing"],["Farmer carry","carry"],["Barbell hip thrust","db"],["Arms-only sled pull","sled"],["KB clean","side"],["Sandbag bear-hug carry","carry"],["Single-arm KB swing","side"],["KB Romanian deadlift","db"]]
+  acc2:[["Easy goblet squat","db"],["Suitcase march","carryside"],["Backward sled drag","sled"],["Suitcase carry","carryside"],["Wall ball","swing"],["Sandbag bear-hug carry","carry"],["Sled push","sled"],["KB front-rack carry","carry"],["Banded lateral walk","bandside"],["Sandbag squat","db"],["Overhead plate carry","carry"],["Sled push + backward drag","sled"]],
+  acc3:[["Farmer carry","carry"],["Light sled push","sled"],["Sled march","sled"],["Sandbag deadlift","db"],["Med ball slam","swing"],["Two-hand KB swing","swing"],["Barbell hip thrust","db"],["Arms-only sled pull","sled"],["KB clean","side"],["Sandbag bear-hug carry","carry"],["Single-arm KB swing","side"],["KB Romanian deadlift","db"]]
 };
-// First 12 are the easier ones and fill weeks 1-4; the harder four start in week 5
-const CORE = [["Dead bug","side"],["Plank","sec"],["Band Pallof press","side"],["Reverse crunch on bench","bw"],["Side plank","secside"],["Landmine rotation","side"],["Bird dog","side"],["Bear hold","sec"],["Band wood chop","side"],["Kneeling band crunch","bw"],["Bent-knee hollow hold","sec"],["KB plank pull-through","side"],["Hanging knee raise","bw"],["Ring/TRX body saw","bw"],["Barbell rollout from knees","bw"],["Med ball Russian twist","side"]];
-const MOBILITY = {
-  Mon:[[["Deep goblet squat hold","2×45s"],["Couch stretch","45s/side"]],[["90/90 hip switches","2×8/side"],["Doorway chest stretch","45s/side"]],[["Half-kneeling hip flexor stretch","45s/side"],["Thread the needle","8/side"]],[["Wide-knee rock-back","2×10"],["Wrist and forearm stretch","45s/side"]]],
-  Wed:[[["Hamstring stretch, heel on bench","45s/side"],["Feet-assisted dead hang","2×20s"]],[["Open-book T-spine rotation","8/side"],["Child's pose with lat reach","45s"]],[["Figure-four stretch","45s/side"],["Bench lat stretch","2×45s"]],[["Calf stretch on step","45s/side"],["Cat-cow","×10"]]],
-  Fri:[[["Pigeon stretch on bench","45s/side"],["Cat-cow","×10"]],[["Half-kneeling hip flexor stretch","45s/side"],["Ankle rocks","10/side"]],[["Frog stretch","2×45s"],["Child's pose with lat reach","45s"]],[["Lying quad stretch","45s/side"],["Open-book T-spine rotation","8/side"]]]
-};
+// A phase at a time, with familiar options for the harder variations.
+const CORE = [
+  [['Dead bug','5/side'],['Elevated plank','15s'],['Band Pallof press','6/side'],
+   ['Bird dog','6/side'],['Wall plank','20s'],['Half-kneeling Pallof press','6/side'],
+   ['Heel taps','8/side'],['Elevated side plank','15s/side'],['Band wood chop','8/side'],
+   ['Seated knee lift','8/side'],['Forearm plank','15s'],['Quadruped reach','6/side']],
+  [['Bent-knee side plank','20s/side'],['Reverse crunch','8'],['Bear hold','15s'],
+   ['Dead bug','8/side'],['Band Pallof press','10/side'],['Side plank','20s/side'],
+   ['Bird dog','8/side'],['Bench reverse crunch','8'],['Suitcase carry','50 ft/side'],
+   ['Elevated plank','25s'],['Bent-knee hollow hold','15s'],['Band wood chop','8/side']],
+  [['Hanging knee raise','6'],['Kneeling band crunch','10'],['Plank pull-through','6/side'],
+   ['Side plank','25s/side'],['Bear hold','20s'],['Reverse crunch','10'],
+   ['Short kneeling rollout','5'],['Band wood chop','10/side'],['Dead bug','10/side'],
+   ['Plank','30s'],['Band Pallof press','10/side'],['Bird dog','8/side']]
+];
 const SLOTS = {
   Mon:[["Press","press",0,1],["Row","row",0,5],["Accessory","acc1",0,7]],
   Wed:[["Overhead press","overhead",0,5],["Pull","pull",0,3],["Legs and carries","acc2",0,7]],
   Fri:[["Push","push",0,7],["Row","row",6,5],["Power and carries","acc3",0,5]]
 };
 const SLOT_NOTES = {
-  "assist":"Lightest band that gets all reps. Foot on the box if it's too hard",
+  "Suitcase march":"Hold a light weight at one side and march slowly beside the rack",
+  "assist":"Use enough assistance for clean reps. Use a band pulldown if the bar is out of reach",
   "sled":"50 ft per trip. Easy on the joints",
   "arm":"Back to back, then rest",
   "Push-up":"Hands on the bench if you can't get every rep"
 };
 function setsFor(type,week){
   var b=getPhase(week),i=getPhSub(week),light=i===3;
-  var n=light?2:(b===0?3:(i===0?3:4)),acc=light?2:3;
+  var n=light||week<3?2:(b===0||i===0?3:4),acc=light||week<3?2:3;
   switch(type){
     case 'bb':return n+'×'+[8,6,5][b];
-    case 'db':case 'bw':return n+'×10';
+    case 'db':case 'bw':return n+(week<3?'×8':'×10');
     case 'side':return n+'×8/side';
     case 'leg':case 'legbw':return acc+'×8/leg';
     case 'clean':return acc+'×5/side';
@@ -330,30 +346,28 @@ function setsFor(type,week){
     case 'bandside':return acc+'×12/side';
     case 'arm':return acc+'×'+(b===2?10:12);
     case 'swing':return acc+'×15';
-    case 'carry':return (light?2:4)+'×100 ft';
-    case 'carryside':return acc+'×75 ft/side';
-    case 'sled':return (light?3:4+b)+'×50 ft';
+    case 'carry':return week<3?'2×20s':(light?2:4)+'×100 ft';
+    case 'carryside':return week<3?'2×15s/side':acc+'×75 ft/side';
+    case 'sled':return (week<3?2:light?3:4+b)+'×50 ft';
   }
-}
-function coreSets(type,week){
-  var b=getPhase(week),s=getPhSub(week)===3?2:3;
-  if(type==='sec')return s+'×'+[20,30,40][b]+'s';
-  if(type==='secside')return s+'×'+[15,20,30][b]+'s/side';
-  return s+'×'+[8,10,12][b]+(type==='side'?'/side':'');
 }
 function logKind(type){return {bw:'reps',legbw:'reps',assist:'band',band:'band',bandside:'band'}[type]||'lbs';}
 function sessionFor(round,week,day){
-  var m=MAIN[day][week-1],ex=[[m[0],'Main lift — '+m[2],m[1],'lbs']];
+  var m=MAIN[day][week-1],ex=[[m[0],'Main lift — '+m[2],m[1],/toe tap|weight shift|Supported/.test(m[0])?'reps':'lbs']];
   SLOTS[day].forEach(function(s){
     var pool=POOLS[s[1]],i=(week-1+s[2]+(round-1)*s[3])%12;
     if(s[1]==='pull')i=(week===1||week===12)?week-1:1+(week-2+(round-1)*s[3])%10;
     var e=pool[i],note=SLOT_NOTES[e[0]]||SLOT_NOTES[e[1]],sets=setsFor(e[1],week);
-    if(s[1]==='pull'&&week===12){sets='1×max';note='Use your week 1 band so the comparison is fair';}
+    if(s[1]==='pull'&&week===12){sets='1×max';note='Use consistent assistance. Stop before form breaks';}
+    if(e[0]==='DB Romanian deadlift' && week===1) {sets='1×8';note='Soft knees. Stop at mild tension or skip if your back is tired';}
+    if(e[0]==='Easy goblet squat' && week===1) sets='1×8';
+    if(week===1 && s[1]==='pull') {sets='2×10';note='Use a secure high anchor and keep ribs down';}
     ex.push([e[0],s[0]+(note?' — '+note+'.':''),sets,logKind(e[1])]);
   });
-  var c=CORE[((week-1)*3+LIFT_DAYS.indexOf(day))%CORE.length];
-  ex.push([c[0],'Core',coreSets(c[1],week),'']);
-  return {ex:ex,mob:{items:MOBILITY[day][(week+round-2)%4],note:'About 5 min. Slow breathing, ease into each stretch.'}};
+  const c=CORE[getPhase(week)][getPhSub(week)*3+LIFT_DAYS.indexOf(day)];
+  const n=week<3||week%4===0||c[0].includes('rollout')?2:3;
+  ex.push([c[0],week>=9?'Core · Switch to dead bugs if you lose control.':'Core · Keep breathing.',n+'×'+c[1],'']);
+  return ex;
 }
 
 var BW=(function(){
@@ -362,12 +376,15 @@ var BW=(function(){
 })();
 function dailyTargets(){return (BW.kcal?[["Calories","~"+BW.kcal.toLocaleString('en-US')+" kcal"]]:[]).concat([Who.me==='ring'?["Protein","190-200 g"]:["Protein","Every meal"],["Steps","8-10k"]]);}
 const PLAN_RULES = [
-  ["If something hurts, swap it","Lunges or step-ups: goblet squat to the box. Back or front squat: goblet squat. Overhead press: landmine press. Push-ups: hands on the bench. Deadlift: raise the bar on plates, or DB Romanian deadlift. Sharp or lasting pain: stop and get it checked."],
+  ["If something hurts, swap it","Lunges: supported shallow squat. Back or front squat: goblet squat. Overhead press: landmine press. Push-ups: hands on the bench. Deadlift: raise the bar on plates, or DB Romanian deadlift. Sharp or lasting pain: stop and get it checked."],
   ["Before the hard sessions","Check with your doctor before the intervals and heavy lifting, especially with heart, blood pressure or blood sugar issues, or medication for them. Stop for chest pain, dizziness or unusual breathlessness."],
   ["Calories","Judge the weekly average, not one day. Flat for 2-3 weeks: cut 100-200 calories a day or add 2,000 steps. Losing more than 2.5 lb a week after the first month: eat about 200 more."],
-  ["Cardio build-up","Zone 2 starts at 20 min and adds 5 a week, up to 40. Intervals start short, change every week, and are optional: use the swap button on Saturday if Zone 2 still feels hard."],
-  ["Adding weight","Every week is different, so use the log box: it shows what you lifted the last time an exercise came up. Back squat and deadlift return about every 4 weeks. Aim for 10 lb more on those and 5 lb on the rest. While you're losing weight, holding steady also counts as a win."],
-  ["Effort","Week 1 of each block: stop each set with 3 reps left. Week 2: 2 reps left. Week 3: 1 rep left. Week 4: deload, fewer sets and about 10% less weight."],
+  ["Mobility & Recovery","Week 0 is for easy walking and comfortable movement. Rest Friday. Follow your clinician’s instructions for any tests. Exercise can affect results."],
+  ["Cardio build-up","Walk or row at talking pace. Repeat the shorter sessions if sore. Try jogging only after brisk walks feel easy. Intervals replace Saturday cardio only when you choose them."],
+  ["Adding weight","Keep a familiar variation if a new one feels unstable. Add a set or a small amount of weight only with steady technique and comfortable recovery. At 55 lb, try slower reps."],
+  ["Effort","Weeks 1–2 use mostly two sets with 3–4 reps left. Week 3 leaves 2. Later blocks leave 3, 2, then 1 rep. Light weeks are 4 and 8. Week 12 checks progress without max loads."],
+  ["Balance and flexibility","Practice balance while fresh beside a fixed support. Stretch after cardio. Use mild tension and breathe. Stop for pain, tingling, numbness or dizziness."],
+  ["Desk breaks","Every 45–60 minutes, stand and take a short walk. Use Desk reset for a two-minute movement break."],
   ["Rest","2-3 min between sets of the main lifts. 60-90 sec on everything else."],
   ["After week 12","Start the next round. The exercises pair up differently, and your old weights carry over so you can beat them. Four rounds is about a year."],
   ["Dumbbells top out at 55 lb","When a DB lift gets easy at 55: slow the lowering to 3 seconds, add a 2-second pause, or add reps."],
@@ -389,6 +406,7 @@ function saveState() {
     localStorage.setItem(Who.key('lehocky_garage_state'), JSON.stringify({
       week: state.week,
       weekOverride: state.weekOverride,
+      viewedOn: todayStr(),
       deload: state.deload,
       skipped: state.skipped,
       done: state.done,
@@ -411,7 +429,7 @@ function getWeekFromStart(startDateStr) {
   var start = mondayOf(parseLocalDate(startDateStr));
   var now = new Date();
   var diff = Math.round((mondayOf(now) - start) / 864e5) / 7;
-  return Math.min(Math.max(1, diff+1), 12);
+  return Math.min(Math.max(0, diff+1), 12);
 }
 
 function saveStartDate() {
@@ -425,73 +443,58 @@ function saveStartDate() {
     return;
   }
   var val = y + '-' + m + '-' + d;
-  state.programStart = val;
-  state.weekOverride = false;
-  state.week = getWeekFromStart(val);
-  saveState();
-  renderAll();
-  var disp = document.getElementById('currentStartDisplay');
-  if(disp) disp.textContent = 'Saved. You are on Week ' + state.week + ' of 12.';
-  alert('Start date saved! You are on Week ' + state.week + '.');
+  setRecoveryDate(parseLocalDate(val));
+  state.day=scheduledDay();
+  saveState();renderAll();closeSettings();
 }
 
+function weekMonday(week) {
+  const monday=mondayOf(state.programStart?parseLocalDate(state.programStart):new Date());
+  if(state.programStart)monday.setDate(monday.getDate()+7*(week-1));
+  return monday;
+}
+function setRecoveryDate(date) {
+  const start=mondayOf(date);
+  start.setDate(start.getDate()+7);
+  state.programStart=Journal.dayStr(start);
+  state.weekOverride=false;
+  state.week=getWeekFromStart(state.programStart);
+}
+function dateLabel(d){return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});}
+function updateCalendar(){
+  if(!state.programStart)return;
+  const recovery=weekMonday(0), lift=weekMonday(1);
+  const parts=Journal.dayStr(recovery).split('-');
+  ['startYear','startMonth','startDay'].forEach((id,i)=>{
+    const input=document.getElementById(id);
+    if(!i && !Array.from(input.options).some(o=>o.value===parts[i]))input.add(new Option(parts[i],parts[i]));
+    input.value=parts[i];
+  });
+  document.getElementById('currentStartDisplay').textContent='Recovery '+dateLabel(recovery)+' · First lift '+dateLabel(lift);
+}
 function startProgramToday() {
-  if(Object.keys(state.done).length&&!confirm('Start over at week 1 today? Checked-off days are cleared. Everything in History is kept.'))return;
-  var today = new Date();
-  var yyyy = today.getFullYear().toString();
-  var mm = String(today.getMonth()+1).padStart(2,'0');
-  var dd = String(today.getDate()).padStart(2,'0');
-  var dateStr = yyyy+'-'+mm+'-'+dd;
-  // Set dropdowns
-  var sm = document.getElementById('startMonth');
-  var sd = document.getElementById('startDay');
-  var sy = document.getElementById('startYear');
-  if(sm) sm.value = mm;
-  if(sd) sd.value = dd;
-  if(sy) sy.value = yyyy;
-  state.programStart = dateStr;
-  state.weekOverride = false;
-  state.week = 1;
-  state.done = {};
-  state.skipped = {};
-  Journal.newRun('garage');
-  state.swap = {};
+  if(!confirm('Restart with Mobility & Recovery this week? Checked days clear. History stays.'))return;
   archiveLog();
-  saveState();
-  renderAll();
-  var disp = document.getElementById('currentStartDisplay');
-  if(disp) disp.textContent = 'Started today. You are on Week 1.';
-  alert('Program started today. You are on Week 1!');
+  restartGarage(new Date());
+}
+function restartGarage(date){
+  Journal.newRun('garage');
+  state.round=1;state.done={};state.skipped={};state.swap={};
+  setRecoveryDate(date);state.day=scheduledDay();
+  saveState();renderAll();closeSettings();
 }
 
 function resetProgram() {
-  if(!confirm('Reset entire program back to Week 1? Checked-off days are cleared. Everything in History is kept.')) return;
-  state.programStart = null;
-  state.week = 1;
-  state.done = {};
-  state.skipped = {};
-  Journal.newRun('garage');
-  state.log = {};
-  state.pastLogs = [];
-  state.round = 1;
-  state.swap = {};
-  state.deload = false;
-  state.weekOverride = false;
-  try { localStorage.removeItem(Who.key('lehocky_garage_state')); } catch(e) {}
-  var sm = document.getElementById('startMonth');
-  var sd = document.getElementById('startDay');
-  var sy = document.getElementById('startYear');
-  if(sm) sm.value = '';
-  if(sd) sd.value = '';
-  if(sy) sy.value = '';
-  var disp = document.getElementById('currentStartDisplay');
-  if(disp) disp.textContent = 'Program reset to Week 1.';
-  renderAll();
-  closeSettings();
+  if(!confirm('Reset to Week 0? Checked days clear. Everything in History stays.'))return;
+  state.log={};state.pastLogs=[];state.deload=false;
+  const date=parseLocalDate(Who.garageStart(Who.me));
+  date.setDate(date.getDate()-7);
+  restartGarage(date);
 }
 
-var state = {week:1, day:null, deload:false, skipped:{}, done:{}, log:{}, pastLogs:[], round:1, swap:{}, programStart:null, weekOverride:false};
+var state = {week:0, day:null, deload:false, skipped:{}, done:{}, log:{}, pastLogs:[], round:1, swap:{}, programStart:null, weekOverride:false};
 
+function scheduledDay(){return state.week===0 && Journal.dayStr(weekMonday(0))>todayStr()?'Mon':getToday();}
 function getToday(){return JS_TO_KEY[new Date().getDay()];}
 function getPhase(w){return w<=4?0:w<=8?1:2;}
 function getPhSub(w){return w<=4?w-1:w<=8?w-5:w-9;}
@@ -597,31 +600,36 @@ function openSettings(){document.getElementById('settingsDrawer').classList.add(
 function closeSettings(){document.getElementById('settingsDrawer').classList.remove('open');document.getElementById('overlay').classList.remove('show');}
 
 function togglePhaseDD(){document.getElementById('phaseDropdown').classList.toggle('open');}
-function jumpToPhase(ph){state.week=[1,5,9][ph];state.weekOverride=true;document.getElementById('phaseDropdown').classList.remove('open');saveState();renderAll();}
+function jumpToPhase(ph){selectWeek([1,5,9][ph]);}
+function selectWeek(week){
+  state.week=week;
+  state.weekOverride=week!==getWeekFromStart(state.programStart);
+  document.getElementById('phaseDropdown').classList.remove('open');
+  saveState();renderAll();
+}
 document.addEventListener('click',function(e){if(!e.target.closest('.phase-dropdown-wrap'))document.getElementById('phaseDropdown').classList.remove('open');});
 
 function renderWeekStrip(){
   const strip=document.getElementById('weekStrip');
   const phColors=['var(--f-color)','var(--b-color)','var(--p-color)'];
-  strip.innerHTML=Array.from({length:12},function(_,i){
+  strip.innerHTML='<button class="wk recovery-week'+(state.week===0?' active':'')+'" data-w="0">Week 0 · Mobility &amp; Recovery</button>'+Array.from({length:12},function(_,i){
     const w=i+1,ph=getPhase(w),isAct=w===state.week,pct=INTENSITY[i];
     return '<div class="wk'+(isAct?' active':'')+'" data-w="'+w+'" style="'+(isAct?'border-color:'+phColors[ph]:'')+'">'+
       '<span class="wn" style="color:'+(isAct?phColors[ph]:'var(--muted)')+'">'+w+'</span>'+
       '<span class="wp" style="color:'+(isAct?phColors[ph]:'var(--muted)')+'">'+['R','B','S'][ph]+'</span>'+
       '<div class="wi"><div class="wf" style="width:'+pct+'%;background:'+phColors[ph]+'"></div></div></div>';
   }).join('');
-  strip.querySelectorAll('.wk').forEach(function(el){el.addEventListener('click',function(){state.week=parseInt(el.dataset.w);state.weekOverride=true;saveState();renderAll();});});
+  strip.querySelectorAll('.wk').forEach(function(el){el.addEventListener('click',function(){selectWeek(Number(el.dataset.w));closeSettings();});});
 }
 
 function renderDayNav(){
   var today=getToday(),nav=document.getElementById('dayNav'),now=new Date();
-  var monday=new Date(now);
-  monday.setDate(now.getDate()+(now.getDay()===0?-6:1-now.getDay()));
+  var monday=weekMonday(state.week);
   var dayOffsets={Mon:0,Tue:1,Wed:2,Thu:3,Fri:4,Sat:5,Sun:6};
   var typeMap=dayTypeMap(state.week);
   nav.innerHTML=DAYS_ORDER.map(function(key){
-    var isRest=REST_DAYS.includes(key),isAct=key===state.day;
-    var isSkip=state.skipped[state.week+'-'+key],isTodayKey=key===today;
+    var isRest=isRestDay(state.week,key),isAct=key===state.day;
+    var isSkip=state.skipped[state.week+'-'+key],isTodayKey=key===today && Journal.dayStr(monday)===Journal.dayStr(mondayOf(now));
     var d=new Date(monday);
     d.setDate(monday.getDate()+dayOffsets[key]);
     var todayDot=isTodayKey?'<span style="display:block;width:5px;height:5px;border-radius:50%;background:var(--accent);margin:.5px auto 0"></span>':'';
@@ -643,14 +651,14 @@ function renderDayNav(){
 function renderPhase(){
   const ph=getPhase(state.week);
   const phColors=['var(--f-color)','var(--b-color)','var(--p-color)'];
-  const phNames=PHASE_NAMES;
+  const phNames=state.week===0?['Recovery']:PHASE_NAMES;
   document.getElementById('phaseDropLabel').innerHTML='<span class="ph-name">'+phNames[ph]+', </span><span class="ph-week">week '+state.week+'</span>';
   document.getElementById('phDotSm').style.background=phColors[ph];
   document.getElementById('fBar').style.width=(state.week<=4?(state.week*25)+'%':'100%');
   document.getElementById('bBar').style.width=(state.week<5?'0%':(state.week<=8?((state.week-4)*25)+'%':'100%'));
   document.getElementById('pBar').style.width=(state.week<9?'0%':((state.week-8)*25)+'%');
   document.getElementById('cpiTitle').textContent=phNames[ph];
-  document.getElementById('cpiDesc').textContent=PHASE_DESCS[ph];
+  document.getElementById('cpiDesc').textContent=state.week===0?'Easy walks and gentle mobility. Rest on Friday and Sunday.':PHASE_DESCS[ph];
   const skipKey=state.week+'-'+state.day;
   document.getElementById('skipBtn').textContent=skipLabel();
 }
@@ -658,169 +666,186 @@ function renderPhase(){
 function toggleSkip(){const k=state.week+'-'+state.day;state.skipped[k]=!state.skipped[k];saveState();renderAll();}
 function resetWorkout(){const dk=state.week+'-'+state.day;state.done[dk]={};saveState();renderWorkout();logDay();}
 
+function isRestDay(w,day){return REST_DAYS.includes(day)||(!w&&day==='Fri');}
 function dayTypeMap(w){
+  if(!w)return {Mon:'Walk',Tue:'Walk',Wed:'Walk',Thu:'Walk',Sat:'Trail'};
   var sat=isInterval(w,'Sat')?'Intervals':'Zone 2';
   return {Mon:'Day 1',Tue:'Zone 2',Wed:'Day 2',Thu:'Zone 2',Fri:'Day 3',Sat:sat};
 }
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function effortLabel(w){return w===12?'Test week':EFFORT[getPhSub(w)];}
+function effortLabel(w){return w<3?'3–4 reps left':w===3?'2 reps left':w===12?'Test week':EFFORT[getPhSub(w)];}
 
-// Cardio builds up in round 1; later rounds start at full length
-function zone2Mins(week){return state.round>1?40:Math.min(40,15+week*5);}
-// [work min, easy min, rounds] for Saturdays in weeks 5-12
-const INTERVALS = {5:[4,3,2],6:[1,1,6],7:[3,2,4],8:[2,2,3],9:[1,1,8],10:[4,3,4],11:[2,2,6],12:[1,2,4]};
+// Order within each row is Tuesday, Thursday, Saturday.
+const EASY_MINUTES = [
+  [20,15,20],[20,20,20],[25,20,25],[20,15,20],
+  [25,20,25],[25,25,25],[25,25,30],[25,20,25],
+  [30,25,30],[30,30,30],[30,30,35],[25,25,30]
+];
+const WALKS={Mon:20,Tue:25,Wed:20,Thu:10,Sat:30};
+function zone2Mins(week,day){
+  return EASY_MINUTES[week-1][CARDIO_DAYS.indexOf(day)];
+}
+function cardioMachine(week,day){
+  const routes=[['Trail walk','Easy row','Trail loop'],['Easy row','Flat walk','New trail route'],
+    ['Brisk trail walk','Easy row','Trail loop'],['Flat walk','Easy row','Easy walk']];
+  return routes[(week+state.round-2)%4][CARDIO_DAYS.indexOf(day)];
+}
+// Work and recovery in seconds. Always start with an easy Saturday.
 function intervalPlan(week){
-  var p=INTERVALS[week];
-  return {work:p[0],rest:p[1],n:p[2]+(state.round>1&&week!==8&&week!==12?1:0),on:(week+state.round)%2?'Bike':'Rower'};
+  const [on,work,rest,n]=[
+    ['Outdoor jog',30,120,4],['Rower',30,90,5],['Jump rope',10,60,3],['Easy jog',30,120,4],
+    ['Rower',60,90,5],['Outdoor jog',60,120,5],['Jump rope',15,75,5],['Rower',30,90,4]
+  ][week-5];
+  return {on,work,rest,n};
 }
-function cardioMachine(week,day){return ['Incline walk','Bike','Rower'][(week+CARDIO_DAYS.indexOf(day)+state.round-2)%3];}
-function isInterval(week,day){return day==='Sat'&&week>=5&&!state.swap[week+'-Sat'];}
+function isInterval(week,day){return day==='Sat'&&week>=5&&state.swap[week+'-Sat']==='intervals';}
 function toggleSwap(){
-  var k=state.week+'-Sat';
-  state.swap[k]=!state.swap[k];
-  delete state.done[k];
-  saveState();renderAll();
+  const k=state.week+'-Sat';
+  state.swap[k]=isInterval(state.week,'Sat')?'easy':'intervals';
+  const checks=state.done[k]||{};
+  ['s0','s1','s2','s3'].forEach(key=>delete checks[key]);
+  saveState();renderAll();logDay();
 }
 
-// Zone 2 minutes done this week
 function zone2Tally(week){
-  var days=['Tue','Thu'].concat(isInterval(week,'Sat')?[]:['Sat']),each=zone2Mins(week);
-  var done=days.filter(function(d){var s=state.done[week+'-'+d];return s&&s['s0'];});
-  var mins=done.length*each,target=days.length*each;
-  return '<div class="z2-tally">'+
-    '<div class="z2-lbl">Zone 2 this week</div>'+
+  const days=CARDIO_DAYS.filter(d=>!isInterval(week,d));
+  const minutes=days=>days.reduce((n,d)=>n+zone2Mins(week,d),0);
+  const done=days.filter(d=>(state.done[week+'-'+d]||{}).s0);
+  const mins=minutes(done), target=minutes(days);
+  return '<div class="z2-tally"><div class="z2-lbl">Zone 2 this week</div>'+
     '<div class="z2-num">'+mins+'<span> / '+target+' min</span></div>'+
     '<div class="z2-bar"><div style="width:'+Math.round(mins/target*100)+'%"></div></div>'+
-    '<div class="z2-days">'+days.map(function(d){return '<span class="'+(done.indexOf(d)>=0?'on':'')+'">'+(done.indexOf(d)>=0?'\u2713 ':'')+d+'</span>';}).join('')+'</div>'+
-  '</div>';
+    '<div class="z2-days">'+days.map(d=>'<span class="'+(done.includes(d)?'on':'')+'">'+(done.includes(d)?'✓ ':'')+d+'</span>').join('')+'</div></div>';
 }
-
 function cardioSession(week,day){
+  if(!week){
+    const mins=WALKS[day];
+    return {title:day==='Sat'?'Trail walk':'Easy walk',
+      desc:'Keep a relaxed pace on level ground. Shorten the walk if needed.',
+      rows:[[day==='Sat'?'Local trail':'Leisurely walk',day==='Thu'?'Up to 15 minutes if comfortable. Keep it gentle.':'You should be able to chat comfortably.',mins+' min']],
+      timer:{fmt:'countdown',mins}};
+  }
   if(isInterval(week,day)){
-    var p=intervalPlan(week);
+    const p=intervalPlan(week);
     return {
-      title:'Intervals: '+p.n+' × '+p.work+' min',
-      desc:'Hard but steady: you can only say a few words. Optional: if Zone 2 still feels hard, swap it.',
-      rows:[["Easy warm-up",p.on+", easy pace","5 min"],[p.on+": "+p.work+" min hard","Same pace every round. If the last one fades, start slower next time.",p.n+" × "+p.work+" min"],["Easy between rounds","Keep moving, slow pace",(p.n-1)+" × "+p.rest+" min"],["Easy cool-down","Slow pace until your breathing settles","5 min"]],
-      timer:{fmt:'tabata',work:p.work*60,rest:p.rest*60,sets:p.n}
+      title:p.on+' intervals',
+      desc:'Only if brisk walks feel easy and you’re recovering well. Stay controlled. Start the interval timer after warming up.',
+      rows:[['Walk or row','Easy warm-up','5 min'],[p.on,'Keep it smooth and stop if sore.',p.n+' × '+p.work+'s'],
+        ['Easy recovery','Walk or row between efforts.',(p.n-1)+' × '+p.rest+'s'],['Cool down','Walk until breathing settles.','5 min']],
+      timer:{fmt:'tabata',work:p.work,rest:p.rest,sets:p.n}
     };
   }
-  var m=zone2Mins(week);
+  const mins=zone2Mins(week,day), route=cardioMachine(week,day);
   return {
-    title:'Zone 2',
-    desc:'Talking pace: you can speak in full sentences.',
-    rows:[[cardioMachine(week,day),(m<40?"Builds 5 min a week, up to 40. ":"")+"Sore joints? Use the bike or rower.",m+" min"]],
-    timer:{fmt:'countdown',mins:m}
+    title:'Zone 2 · '+route,
+    desc:'Warm up easily for 2–3 min. Practice balance while fresh, then do cardio and finish with gentle stretches.',
+    rows:[[route,'Speak in full sentences. Slow down on hills or walk if your back feels tired.',mins+' min']],
+    timer:{fmt:'countdown',mins}
   };
 }
 
+function movementGoal(week){
+  const days=week?CARDIO_DAYS:Object.keys(WALKS);
+  const count=days.filter(day=>{
+    const checks=state.done[week+'-'+day]||{};
+    return Mobility.routine(week,day,state.round).moves.every(m=>checks['m-'+m.id]);
+  }).length;
+  return '<div class="move-goal">Mobility this week <b>'+count+' / '+days.length+' days</b></div>';
+}
+function checkExercise(key,checked){
+  const slot=state.week+'-'+state.day;
+  const done=state.done[slot]||(state.done[slot]={});
+  done[key]=checked;
+  const sec=document.querySelector('.move-list');
+  const scroll=sec?sec.scrollTop:0;
+  saveState();renderWorkout();logDay();
+  const updated=document.querySelector('.move-list');
+  if(updated)updated.scrollTop=scroll;
+}
 function renderWorkout(){
   const area=document.getElementById('workoutPanel');
-  const week=state.week,day=state.day;
-  if(REST_DAYS.includes(day)){
-    area.innerHTML='<div class="rest-screen">'+
-      '<div class="rest-big">Rest day</div>'+
-      '<div class="rest-msg">Recovery is part of the program. Aim for 8-10k steps, '+(Who.me==='ring'?'about 190-200 g protein':'protein with every meal')+', and sleep.</div>'+
-      '<div style="margin-top:1rem;font-size:.9rem;color:var(--accent);">Next training day: Monday</div>'+weightCard()+
-    '</div>';
+  const {week,day,round}=state, slot=week+'-'+day;
+  const desk='<button class="icon-btn desk-reset" title="Take a movement break every 45–60 minutes at your desk" onclick="Mobility.desk()">Desk reset · 2 min</button>';
+  const rest=isRestDay(week,day);
+  if(rest||state.skipped[slot]){
+    const message=!rest?'Open Settings and choose Undo Skip to bring this session back.':
+      !week&&day==='Fri'?'Keep today free of training. For Friday tests, follow your clinician’s instructions. Wait until afterward for any gentle movement.':
+      !week?'Rest today. Your first lifting session is Monday.':'Rest and recover. Your next session is Monday.';
+    area.innerHTML='<div class="rest-screen"><div class="rest-big">'+(rest?'Rest day':'Skipped')+'</div>'+
+      '<div class="rest-msg">'+message+'</div>'+(!week&&day==='Fri'?'':desk)+weightCard()+'</div>';
     autoConfigTimer({fmt:'fortime'});
     return;
   }
-  if(state.skipped[week+'-'+day]){
-    area.innerHTML='<div class="rest-screen">'+
-      '<div class="rest-big">Skipped</div>'+
-      '<div class="rest-msg">This day is marked as skipped. Missed a session? Do the next one in order and don\'t double up. Open Settings and tap "Undo Skip" to bring it back.</div>'+
-    '</div>';
-    autoConfigTimer({fmt:'fortime'});
-    return;
+  const lift=week>0&&LIFT_DAYS.includes(day), phase=getPhase(week);
+  const cardio=lift?null:cardioSession(week,day);
+  const title=lift?LIFT_TITLES[day]:cardio.title;
+  const rows=lift?[['Warm-up',WARMUP[day]+' Then 2 light sets of the main lift.','8–10 min'],...sessionFor(round,week,day)]:cardio.rows;
+  const routine=Mobility.routine(week,day,round), done=state.done[slot]||{};
+  const moves=routine.moves;
+  // A checked cooldown from a previous version still counts as complete.
+  if(lift && done.metcon_done){
+    moves.forEach(m=>done['m-'+m.id]=true);
+    delete done.metcon_done;
   }
-  const ph=getPhase(week);
-  const doneKey=week+'-'+day,doneSt=state.done[doneKey]||{};
-  const isLift=LIFT_DAYS.includes(day);
-  var rows,boxHtml,title,sideLbl,timerCfg,boxDoneLbl;
-
-  if(isLift){
-    const sess=sessionFor(state.round,week,day);
-    rows=[WARMUP].concat(sess.ex);
-    title=LIFT_TITLES[day];
-    sideLbl='Mobility Cooldown';
-    boxDoneLbl='Cooldown';
-    var mobItems=sess.mob.items.map(function(it){return [it[0],it[1]];});
-    boxHtml={label:'Cooldown',desc:sess.mob.note,items:mobItems};
-    timerCfg={fmt:'countdown',mins:3};
-    var listHtml=rows.map(function(ex,i){
-      var name=ex[0],detail=ex[1],sets=ex[2],kind=ex[3];
-      var logHtml='';
-      if(kind){
-        logHtml=Journal.logButton('garage',doneKey,name,sets,kind);
-      }
-      return '<div class="ex-row'+(doneSt['s'+i]?' done':'')+'" data-key="s'+i+'" data-dkey="'+doneKey+'">'+
-        '<div class="ex-tick" data-key="s'+i+'" aria-pressed="'+!!doneSt['s'+i]+'"><div class="ex-name">'+esc(name)+'</div><div class="ex-detail">'+esc(detail)+'</div></div>'+
-        '<div class="ex-right"><div class="ex-badge">'+esc(sets)+'</div>'+logHtml+'</div></div>';
-    }).join('');
-  }else{
-    const c=cardioSession(week,day);
-    rows=c.rows;
-    title=c.title;
-    sideLbl="Today's Targets";
-    boxDoneLbl='';
-    boxHtml={label:'Every day',desc:'Training day or not.',items:dailyTargets()};
-    timerCfg=c.timer;
-    var listHtml=rows.map(function(ex,i){
-      return '<div class="ex-row'+(doneSt['s'+i]?' done':'')+'" data-key="s'+i+'" data-dkey="'+doneKey+'">'+
-        '<div class="ex-tick" data-key="s'+i+'" aria-pressed="'+!!doneSt['s'+i]+'"><div class="ex-name">'+esc(ex[0])+'</div><div class="ex-detail">'+esc(ex[1])+'</div></div>'+
-        '<div class="ex-right"><div class="ex-badge">'+esc(ex[2])+'</div></div></div>';
-    }).join('');
-    listHtml='<div class="cardio-intro">'+esc(c.desc)+'</div>'+listHtml+'<div class="row-btns">'+(day==='Sat'&&week>=5?'<button type="button" class="swap-btn" onclick="toggleSwap()">'+(isInterval(week,day)?'Swap for '+zone2Mins(week)+' min Zone 2':'Switch back to intervals')+'</button>':'')+'<button type="button" class="result-btn">Log time or distance</button>'+'</div>'+zone2Tally(week);
+  const remaining=moves.filter(m=>!done['m-'+m.id]);
+  const balanceFirst=!lift && moves[0].balance && !done.s0;
+  const total=rows.length+moves.length;
+  const count=rows.filter((_,i)=>done['s'+i]).length+moves.length-remaining.length;
+  const pct=Math.round(count/total*100);
+  const note=week?(lift?WEEK_NOTES[week-1].replace(/^W\d+ — [^:]+: /,''):
+    ['Go at your own pace. Use support and keep stretches gentle.','Extend a hold only while comfortable. Keep a hand near the rack.','Move slowly through a comfortable range. Keep support within reach.'][phase]):
+    'Week of '+dateLabel(weekMonday(0))+' · Easy walks and gentle mobility. Rest Friday and Sunday. First lift '+dateLabel(weekMonday(1))+'.';
+  function row(key,name,detail,dose,action=''){
+    return '<div class="ex-row'+(done[key]?' done':'')+'" data-key="'+key+'" data-dkey="'+slot+'">'+
+      '<div class="ex-tick" data-key="'+key+'" aria-pressed="'+!!done[key]+'"><div class="ex-name">'+esc(name)+'</div>'+
+      (detail?'<div class="ex-detail">'+esc(detail)+'</div>':'')+'</div>'+
+      '<div class="ex-right"><div class="ex-badge">'+esc(dose)+'</div>'+action+'</div></div>';
   }
+  let main=rows.map(([name,detail,dose,kind],i)=>row('s'+i,name,detail,dose,
+    kind?Journal.logButton('garage',slot,name,dose,kind):'')).join('');
+  if(!lift){
+    const swap=day==='Sat'&&week>=5?'<button class="swap-btn" onclick="toggleSwap()">'+
+      (isInterval(week,day)?'Back to Zone 2':'Try '+intervalPlan(week).on.toLowerCase()+' intervals')+'</button>':'';
+    main='<div class="cardio-intro">'+esc(cardio.desc)+'</div>'+main+'<div class="row-btns">'+swap+
+      '<button class="result-btn">Log time or distance</button></div>'+(week?zone2Tally(week):'')+movementGoal(week);
+    if(day==='Sat'&&week%4===0)main+='<p class="move-check"><b>'+(week?'Monthly check-in':'Starting point')+'</b> · At the rack, note comfortable balance time per side (up to 20s) and how far you reach in a seated hamstring stretch. Save in result notes. Never force a stretch.</p>';
+    main+=desk;
+    if(week)main+='<details class="move-targets"><summary>Daily targets</summary>'+dailyTargets().map(([n,v])=>'<div class="mc-item">'+n+'<b>'+v+'</b></div>').join('')+weightCard()+'</details>';
+  }
+  area.innerHTML=
+    '<div class="week-note">'+esc(note)+'</div>'+
+    '<div class="workout-hdr"><div class="wtitle">'+esc(title)+'</div><div class="wmeta">'+
+      (round>1?'<span>Round '+round+'</span>':'')+
+      '<span class="chip ac">'+(week?PHASE_NAMES[phase]:'Mobility &amp; Recovery')+'</span>'+
+      (lift?'<span>'+effortLabel(week)+'</span>':'')+'</div></div>'+
+    '<div class="cols'+(lift?'':' movement-day')+'">'+
+      '<div class="sec"><div class="ex-list'+(lift?'':week?' cardio':' recovery-list')+'">'+main+'</div></div>'+
+      '<div class="sec move-list"><div class="metcon-box">'+
+        '<div class="mc-fmt">'+routine.title+'</div>'+
+        '<div class="mc-desc">'+routine.time+' · '+(lift?'Ease into each hold.':moves[0].balance?'Balance first with support. Stretch after cardio.':'After your walk, move gently and breathe.')+' Stop for pain or dizziness.</div>'+
+        '<button class="guide-start">'+(balanceFirst && remaining[0]===moves[0]?'Guide balance':remaining.length?'Guide me':'Review moves')+' · '+(moves.length-remaining.length)+'/'+moves.length+'</button>'+
+        moves.map((m,i)=>row('m-'+m.id,m.name,'',m.label,'<button class="move-how" data-move="'+i+'" aria-label="Guide for '+esc(m.name)+'">Guide</button>')).join('')+
+      '</div>'+(lift?desk:'')+'</div></div>'+
+    '<div class="prog-bar"><span class="prog-lbl">'+count+' of '+total+' done</span>'+
+      '<div class="bar-track"><div class="bar-fill" style="width:'+pct+'%"></div></div><span class="prog-pct">'+pct+'%</span></div>';
 
-  const totalEx=rows.length+(isLift?1:0);
-  var doneCount=0;
-  for(var i=0;i<rows.length;i++){if(doneSt['s'+i])doneCount++;}
-  if(isLift&&doneSt['metcon_done'])doneCount++;
-  const pct=Math.round((doneCount/totalEx)*100);
-
-  const mcDone=doneSt['metcon_done'];
-  const mcItems=boxHtml.items.map(function(item){
-    return '<div class="mc-item'+(isLift&&mcDone?' done':'')+'"><span>'+esc(item[0])+'</span><span class="mc-reps">'+esc(item[1])+'</span></div>';
-  }).join('');
-
-  area.innerHTML='<div class="week-note">'+WEEK_NOTES[week-1].replace(/^W\d+ — [^:]+: /,'')+'</div>'+
-    '<div class="workout-hdr">'+
-      '<div class="wtitle">'+title+'</div>'+
-      '<div class="wmeta">'+
-        (state.round>1?'<span class="chip">Round '+state.round+'</span>':'')+
-        '<span class="chip ac">'+PHASE_NAMES[ph]+'</span>'+
-        (isLift?'<span class="chip">'+effortLabel(week)+'</span>':'')+
-      '</div></div>'+
-    '<div class="cols">'+
-      '<div class="sec"><div class="sec-lbl sl">'+(isLift?'Strength Work':'Session')+'</div><div class="ex-list'+(isLift?'':' cardio')+'">'+listHtml+'</div></div>'+
-      '<div class="sec"><div class="sec-lbl ml">'+sideLbl+'</div>'+
-        '<div class="metcon-box">'+
-          '<div class="mc-fmt">'+boxHtml.label+'</div>'+
-          '<div class="mc-desc">'+esc(boxHtml.desc)+'</div>'+
-          mcItems+
-          (isLift?'<button class="mc-done-btn'+(mcDone?' mc-done-active':'')+'" data-dkey="'+doneKey+'" onclick="toggleMetconDone(this)">'+(mcDone?'✓ Done':'Mark done')+'</button>':weightCard())+
-        '</div></div>'+
-    '</div>'+
-    '<div class="prog-bar">'+
-      '<span class="prog-lbl">'+doneCount+' of '+totalEx+' done</span>'+
-      '<div class="bar-track"><div class="bar-fill" style="width:'+pct+'%"></div></div>'+
-      '<span class="prog-pct">'+pct+'%</span>'+
-    '</div>';
-
-  area.querySelectorAll('.ex-row').forEach(function(el){
-    el.addEventListener('click',function(e){
+  function guide(items){
+    // Guide balance separately before cardio. Resume with the stretches after the walk or row.
+    if(balanceFirst && items[0]===moves[0])items=items.slice(0,1);
+    Mobility.guide(items,m=>{
+      if(slot===state.week+'-'+state.day && !done['m-'+m.id])checkExercise('m-'+m.id,true);
+    });
+  }
+  area.querySelector('.guide-start').onclick=()=>guide(remaining.length?remaining:moves);
+  area.querySelectorAll('.ex-row').forEach(el=>{
+    el.addEventListener('click',e=>{
       if(e.target.closest('.log-btn'))return;
-      var k=el.dataset.key,dk=el.dataset.dkey;
-      if(!state.done[dk])state.done[dk]={};
-      state.done[dk][k]=!state.done[dk][k];
-      saveState();
-      renderWorkout();
-      logDay();
+      const how=e.target.closest('.move-how');
+      if(how){guide([moves[Number(how.dataset.move)]]);return;}
+      checkExercise(el.dataset.key,!done[el.dataset.key]);
     });
   });
-  autoConfigTimer(timerCfg);
+  autoConfigTimer(lift?{fmt:'countdown',mins:3}:cardio.timer);
 }
 
 // ── BODY WEIGHT TRACKER ──────────────────────────────────────────────────────
@@ -975,9 +1000,6 @@ function startNextRound(){
   var d=new Date();if(d.getDay()===6)d.setDate(d.getDate()+2);if(d.getDay()===0)d.setDate(d.getDate()+1);
   Journal.newRun('garage');state.round++;state.done={};state.skipped={};state.swap={};state.week=1;state.weekOverride=false;
   state.programStart=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  var p=state.programStart.split('-');
-  document.getElementById('startYear').value=p[0];document.getElementById('startMonth').value=p[1];document.getElementById('startDay').value=p[2];
-  document.getElementById('currentStartDisplay').textContent='Round '+state.round+' started.';
   saveState();renderAll();
 }
 
@@ -1180,20 +1202,12 @@ function speak(text){
   }
 }
 
-function toggleMetconDone(btn){
-  var dk=btn.dataset.dkey;
-  if(!state.done[dk])state.done[dk]={};
-  state.done[dk]['metcon_done']=!state.done[dk]['metcon_done'];
-  saveState();
-  renderWorkout();
-  logDay();
-}
-function renderAll(){renderWeekStrip();renderDayNav();renderPhase();renderWorkout();renderRules();}
+function renderAll(){updateCalendar();renderWeekStrip();renderDayNav();renderPhase();renderWorkout();renderRules();}
 function init(){
   // Load saved state from localStorage
   var saved = loadState();
   if(saved) {
-    state.week = saved.week || 1;
+    state.week = saved.week===0?0:saved.week||1;
     state.deload = saved.deload || false;
     state.skipped = saved.skipped || {};
     state.done = saved.done || {};
@@ -1202,27 +1216,22 @@ function init(){
     state.round = saved.round || 1;
     state.swap = saved.swap || {};
     state.programStart = saved.programStart || null;
-    state.weekOverride = saved.weekOverride || false;
+    state.weekOverride = !!saved.weekOverride && (!saved.programStart || !saved.viewedOn || saved.viewedOn===todayStr());
     // Recalculate week from start date if set (unless the user manually picked a week)
     if(state.programStart && !state.weekOverride) {
       state.week = getWeekFromStart(state.programStart);
     }
   }
-  // Always auto-jump to today's day
-  var today = getToday();
-  state.day = today; // includes rest days — show rest day screen
-  // Update start date dropdowns if set
-  if(state.programStart) {
-    var parts = state.programStart.split('-');
-    var sm = document.getElementById('startMonth');
-    var sd = document.getElementById('startDay');
-    var sy = document.getElementById('startYear');
-    if(sm && parts[1]) sm.value = parts[1];
-    if(sd && parts[2]) sd.value = parts[2];
-    if(sy && parts[0]) sy.value = parts[0];
-    var disp = document.getElementById('currentStartDisplay');
-    if(disp) disp.textContent = 'Current: Week ' + state.week + ' of 12';
+  // Empty profiles get the recovery week. Never renumber a logged workout.
+  const empty=state.round===1 && !Object.keys(state.done).length && !Object.keys(state.skipped).length &&
+    !Object.keys(state.log).length && !Journal.all().some(x=>x.p==='garage');
+  const upcoming=saved && !saved.viewedOn && Who.initialGarageWeek(Who.me);
+  if(!saved || (empty && (upcoming || !state.programStart && !state.weekOverride))){
+    state.programStart=Who.garageStart(Who.me);
+    state.week=0;state.weekOverride=false;
+    saveState();
   }
+  state.day=scheduledDay();
   fillGoal();
   renderAll();
 }

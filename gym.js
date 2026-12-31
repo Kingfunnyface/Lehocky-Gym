@@ -174,8 +174,9 @@ function newDay(){
   if(new Date().toDateString()===shownDate||timerRunning||Date.now()-touched<20*60000)return;
   if(document.querySelector('.sheet-wrap,.stage:not(.idle),.settings-drawer.open,.weight-modal.open'))return;
   shownDate=new Date().toDateString();
+  if(page.classList.contains('page--garage')&&state.programStart)state.weekOverride=false;
   if(state.programStart&&!state.weekOverride)state.week=getWeekFromStart(state.programStart);
-  state.day=getToday();choice=null;saveState();renderAll();
+  state.day=page.classList.contains('page--garage')?scheduledDay():getToday();choice=null;saveState();renderAll();
   if(window.updateCountdown)updateCountdown();
 }
 setInterval(newDay,30000);
