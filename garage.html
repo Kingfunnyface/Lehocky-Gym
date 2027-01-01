@@ -226,31 +226,31 @@ const WEEK_NOTES = [
   "W2 — Rebuild: Stay at two sets. Keep 3–4 good reps in reserve.",
   "W3 — Rebuild: Add a set only if recovered. Keep 2 good reps in reserve.",
   "W4 — Light week: Two sets each, easy weights. Let the body catch up.",
-  "W5 — Build: Back squat and deadlift. Start conservatively. Saturday intervals are available. 3 reps left.",
-  "W6 — Build: Pauses and block pulls. Stop each set with 2 reps left.",
+  "W5 — Build: Back squat and DB hip thrust. Start conservatively. Saturday intervals are available. 3 reps left.",
+  "W6 — Build: Paused squats and staggered bridges. Stop each set with 2 reps left.",
   "W7 — Build: Stop each set with 1 rep left. Hardest week of the block.",
   "W8 — Light week: Two sets each, easy weights.",
-  "W9 — Strength: Back squat and deadlift return, heavier. Stop each set with 3 reps left.",
+  "W9 — Strength: Back squat and DB hip thrust return, heavier. Stop each set with 3 reps left.",
   "W10 — Strength: Stop each set with 2 reps left. Rest the full 2-3 min on the main lift.",
   "W11 — Strength: Stop each set with 1 rep left. Hardest week of the program.",
-  "W12 — Test week: Heavy sets of 5 on squat and deadlift (not maxes) and a controlled pull-up check. Everything else is light.",
+  "W12 — Test week: Check your squat for 5, DB hip thrust for 8 and assisted pull-ups. Keep a couple of reps in reserve.",
 ];
 const PHASE_DESCS = [
   "Learn the movements and rebuild work capacity. Main lifts mostly 6-8 reps.",
   "Heavier, with pauses and new variations. Saturday intervals are available if ready.",
-  "Heavier main lifts, mostly 4-5 reps. Week 12 is a heavy-5 and pull-up check."
+  "Build squat strength and hip control. Week 12 checks squats, hip thrusts and pull-ups."
 ];
-const LIFT_TITLES = {"Mon": "Squat, push and pull", "Wed": "Hinge, press and pull", "Fri": "Single leg, push and carry"};
+const LIFT_TITLES = {"Mon": "Squat, push and pull", "Wed": "Glutes, hamstrings and upper body", "Fri": "Single leg, push and carry"};
 const WARMUP = {
   Mon:'Walk or row 5 min. Try 5 each of ankle rocks, easy squats, bridges and band pull-aparts.',
-  Wed:'Walk or row 5 min. Try 5 each of cat–cow, hip hinges, bird dogs and wall slides.',
+  Wed:'Walk or row 5 min. Try 5 each of cat–cow, glute bridges, bird dogs and wall slides.',
   Fri:'Walk 5 min. Hold the rack for marching and side shifts, then try 5 lateral band steps each way.'
 };
 // ── WORKOUT ROTATION ─────────────────────────────────────────────────────────
-// Every week is different. Main lifts follow a fixed 12-week order, so back squat and
-// deadlift come back about every 4 weeks and can be compared. All other slots draw from
+// Every week is different. Main lifts follow a fixed 12-week order, with repeat squats and
+// DB hip thrusts for comparison. All other slots draw from
 // a 12-exercise pool, shifted each round so the next 12 weeks pair up differently.
-// Main: [name, sets, note]
+// Main: [name, sets, note, optional logging kind]
 const MAIN = {
   Mon:[
     ["Goblet squat","2×6","Keep heels down. Choose a comfortable depth."],
@@ -266,18 +266,18 @@ const MAIN = {
     ["Pause squat","4×4","Stay steady through the pause. Compare with week 2."],
     ["Back squat","Heavy 5","Work up to one heavy set of 5, 1-2 reps left. Safety arms set."]],
   Wed:[
-    ["Deadlift","2×5","Reset each rep. Use dumbbells with a shorter range if reaching the floor is awkward."],
-    ["Barbell Romanian deadlift","2×8","Soft knees, hips back, stop at a hamstring stretch."],
-    ["Sumo deadlift","3×6","Wide stance, knees out, chest up."],
-    ["KB deadlift","2×10","Light week. Smooth reps."],
-    ["Deadlift","4×5","Build up gradually. Keep three clean reps in reserve."],
-    ["Block-pull deadlift","4×5","Bar raised on plates, just below the knee."],
-    ["Barbell Romanian deadlift","4×8","Compare with week 2. Slow on the way down."],
-    ["KB sumo deadlift","2×10","Light week. Wide stance."],
-    ["Deadlift","4×4","Only increase from week 5 with steady form."],
-    ["Sumo deadlift","4×4","Compare with week 3."],
-    ["Block-pull deadlift","4×3","Compare with week 6."],
-    ["Deadlift","Heavy 5","Work up to one heavy set of 5, 1-2 reps left. Clean reps only."]],
+    ["Floor glute bridge","2×10","Lie with knees bent. Push through heels, squeeze glutes and stop before your back arches.","reps"],
+    ["DB hip thrust","2×8","Brace the bench against a wall. Support your upper back, hold a light DB across your hips and lift to level."],
+    ["Lying band hamstring curl","3×10","Lie face down with feet toward a low rack anchor. Curl heels slowly, hips down.","band"],
+    ["Heel-dig bridge","2×8","Easy week. Press heels into the floor and lift hips a little. Keep toes up.","reps"],
+    ["DB hip thrust","3×8","Use a stable bench. Compare with week 2. Keep three good reps in reserve."],
+    ["Staggered glute bridge","3×8/leg","Keep both feet down. Place one heel farther forward and push through the nearer foot.","reps"],
+    ["Seated band hamstring curl","3×12","Sit facing a low rack anchor. Pull heels back, then return over three seconds.","band"],
+    ["Floor glute bridge","2×10","Light week. Pause briefly at the top without arching.","reps"],
+    ["DB hip thrust","3×8","Compare with week 5. Add weight only if the bench stays steady and you control every rep."],
+    ["Lying band hamstring curl","3×12","Use the same low anchor as week 3. Keep hips down and control the return.","band"],
+    ["Paused DB hip thrust","3×8","Use a steady bench and a lighter load. Hold two seconds at the top."],
+    ["DB hip thrust","1×8","After warm-up sets, compare eight smooth reps with week 9. Leave two reps in reserve."]],
   Fri:[
     ["Supported split squat","2×6/leg","One hand on the rack. Only as deep as your knees like."],
     ["Supported step-back toe tap","2×8/leg","Hold the rack. Keep weight on your front foot."],
@@ -301,9 +301,9 @@ const POOLS = {
   overhead:[["Viking landmine press","db"],["Seated DB shoulder press","db"],["Standing barbell overhead press","bb"],["Single-arm KB press","side"],["Landmine push press","side"],["Standing DB shoulder press","db"],["Push press","bb"],["Tall-kneeling landmine press","db"],["Seated barbell overhead press","bb"],["KB push press","side"],["EZ-bar overhead press","db"],["Alternating DB shoulder press","side"]],
   // Keep the opening pulldown and final pull-up check fixed across rounds.
   pull:[["Kneeling band lat pulldown","band"],["Band-assisted chin-up","assist"],["Band-assisted pull-up","assist"],["Feet-on-floor ring pull-up","bw"],["Band-assisted wide-grip pull-up","assist"],["DB pullover","db"],["Standing band pulldown","band"],["Single-arm band pulldown","bandside"],["Band-assisted close-grip chin-up","assist"],["Pause band-assisted pull-up","assist"],["Slow-lowering band-assisted chin-up","assist"],["Band-assisted pull-up","assist"]],
-  acc1:[["DB Romanian deadlift","db"],["EZ-bar curl + DB lateral raise","arm"],["Barbell hip thrust","db"],["Hammer curl + DB triceps extension","arm"],["Staggered-stance DB RDL","leg"],["EZ-bar skull crusher + DB curl","arm"],["Barbell glute bridge","db"],["Band pushdown + EZ-bar curl","arm"],["Landmine Romanian deadlift","db"],["Incline DB curl + overhead triceps ext.","arm"],["Single-leg glute bridge","legbw"],["EZ-bar reverse curl + rear delt raise","arm"]],
+  acc1:[["Seated band hamstring curl","band"],["EZ-bar curl + DB lateral raise","arm"],["Barbell hip thrust","db"],["Hammer curl + DB triceps extension","arm"],["Standing band hamstring curl","bandside"],["EZ-bar skull crusher + DB curl","arm"],["Barbell glute bridge","db"],["Band pushdown + EZ-bar curl","arm"],["Prone band hamstring curl","band"],["Incline DB curl + overhead triceps ext.","arm"],["Single-leg glute bridge","legbw"],["EZ-bar reverse curl + rear delt raise","arm"]],
   acc2:[["Easy goblet squat","db"],["Suitcase march","carryside"],["Backward sled drag","sled"],["Suitcase carry","carryside"],["Wall ball","swing"],["Sandbag bear-hug carry","carry"],["Sled push","sled"],["KB front-rack carry","carry"],["Banded lateral walk","bandside"],["Sandbag squat","db"],["Overhead plate carry","carry"],["Sled push + backward drag","sled"]],
-  acc3:[["Farmer carry","carry"],["Light sled push","sled"],["Sled march","sled"],["Sandbag deadlift","db"],["Med ball slam","swing"],["Two-hand KB swing","swing"],["Barbell hip thrust","db"],["Arms-only sled pull","sled"],["KB clean","side"],["Sandbag bear-hug carry","carry"],["Single-arm KB swing","side"],["KB Romanian deadlift","db"]]
+  acc3:[["Farmer carry","carry"],["Light sled push","sled"],["Sled march","sled"],["Sandbag bear-hug march","march"],["Med ball slam","swing"],["Two-hand KB swing","swing"],["Barbell hip thrust","db"],["Arms-only sled pull","sled"],["KB clean","side"],["Sandbag bear-hug carry","carry"],["Single-arm KB swing","side"],["Light suitcase carry","carryside"]]
 };
 // A phase at a time, with familiar options for the harder variations.
 const CORE = [
@@ -326,6 +326,11 @@ const SLOTS = {
   Fri:[["Push","push",0,7],["Row","row",6,5],["Power and carries","acc3",0,5]]
 };
 const SLOT_NOTES = {
+  "Seated band hamstring curl":"Sit facing a low rack anchor. Loop a light band around your ankles and draw heels back slowly",
+  "Standing band hamstring curl":"Face a low band anchor and hold the rack. Curl one heel back without moving your thigh",
+  "Prone band hamstring curl":"Lie face down with feet toward a low band anchor. Curl heels toward your seat, hips down",
+  "Sandbag bear-hug march":"Hug a light bag to your chest and take small steps in place",
+  "Light suitcase carry":"Walk tall with one weight at your side. Switch hands for the return",
   "Suitcase march":"Hold a light weight at one side and march slowly beside the rack",
   "assist":"Use enough assistance for clean reps. Use a band pulldown if the bar is out of reach",
   "sled":"50 ft per trip. Easy on the joints",
@@ -340,7 +345,7 @@ function setsFor(type,week){
     case 'db':case 'bw':return n+(week<3?'×8':'×10');
     case 'side':return n+'×8/side';
     case 'leg':case 'legbw':return acc+'×8/leg';
-    case 'clean':return acc+'×5/side';
+    case 'march':return acc+'×20s';
     case 'assist':return n+'×'+(b===2?5:6);
     case 'band':return n+'×12';
     case 'bandside':return acc+'×12/side';
@@ -353,13 +358,13 @@ function setsFor(type,week){
 }
 function logKind(type){return {bw:'reps',legbw:'reps',assist:'band',band:'band',bandside:'band'}[type]||'lbs';}
 function sessionFor(round,week,day){
-  var m=MAIN[day][week-1],ex=[[m[0],'Main lift — '+m[2],m[1],/toe tap|weight shift|Supported/.test(m[0])?'reps':'lbs']];
+  var m=MAIN[day][week-1],ex=[[m[0],'Main lift — '+m[2],m[1],m[3]||(/toe tap|weight shift|Supported/.test(m[0])?'reps':'lbs')]];
   SLOTS[day].forEach(function(s){
     var pool=POOLS[s[1]],i=(week-1+s[2]+(round-1)*s[3])%12;
     if(s[1]==='pull')i=(week===1||week===12)?week-1:1+(week-2+(round-1)*s[3])%10;
     var e=pool[i],note=SLOT_NOTES[e[0]]||SLOT_NOTES[e[1]],sets=setsFor(e[1],week);
     if(s[1]==='pull'&&week===12){sets='1×max';note='Use consistent assistance. Stop before form breaks';}
-    if(e[0]==='DB Romanian deadlift' && week===1) {sets='1×8';note='Soft knees. Stop at mild tension or skip if your back is tired';}
+    if(e[0]==='Seated band hamstring curl' && week===1) sets='1×10';
     if(e[0]==='Easy goblet squat' && week===1) sets='1×8';
     if(week===1 && s[1]==='pull') {sets='2×10';note='Use a secure high anchor and keep ribs down';}
     ex.push([e[0],s[0]+(note?' — '+note+'.':''),sets,logKind(e[1])]);
@@ -376,7 +381,7 @@ var BW=(function(){
 })();
 function dailyTargets(){return (BW.kcal?[["Calories","~"+BW.kcal.toLocaleString('en-US')+" kcal"]]:[]).concat([Who.me==='ring'?["Protein","190-200 g"]:["Protein","Every meal"],["Steps","8-10k"]]);}
 const PLAN_RULES = [
-  ["If something hurts, swap it","Lunges: supported shallow squat. Back or front squat: goblet squat. Overhead press: landmine press. Push-ups: hands on the bench. Deadlift: raise the bar on plates, or DB Romanian deadlift. Sharp or lasting pain: stop and get it checked."],
+  ["If something hurts, swap it","Lunges: supported shallow squat. Back or front squat: goblet squat. Overhead press: landmine press. Push-ups: hands on the bench. Hip thrust: try a comfortable floor glute bridge. Sharp or lasting pain: stop and get it checked."],
   ["Before the hard sessions","Check with your doctor before the intervals and heavy lifting, especially with heart, blood pressure or blood sugar issues, or medication for them. Stop for chest pain, dizziness or unusual breathlessness."],
   ["Calories","Judge the weekly average, not one day. Flat for 2-3 weeks: cut 100-200 calories a day or add 2,000 steps. Losing more than 2.5 lb a week after the first month: eat about 200 more."],
   ["Mobility & Recovery","Week 0 is for easy walking and comfortable movement. Rest Friday. Follow your clinician’s instructions for any tests. Exercise can affect results."],

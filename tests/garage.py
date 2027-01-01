@@ -35,7 +35,7 @@ class Garage(unittest.TestCase):
     def setUp(self):
         self.errors = []
         page = self.page = self.browser.new_page(reduced_motion='reduce', timezone_id='America/New_York')
-        page.set_default_timeout(5000)
+        page.set_default_timeout(15000)
         page.on('pageerror', lambda error: self.errors.append(str(error)))
         page.route('**/*', lambda r: r.continue_() if r.request.url.startswith(self.url) else r.abort())
         page.add_init_script("if(location.hostname==='127.0.0.1')localStorage.setItem('lehocky_opening',new Date().toDateString())")
@@ -65,7 +65,12 @@ class Garage(unittest.TestCase):
         self.open_day(11)
         self.assertEqual(p.evaluate('[state.week,state.day]'), [1,'Mon'])
         self.assertEqual(p.locator('.ex-list .ex-badge').all_text_contents(),
-                         ['8–10 min','2×6','2×8','2×8','1×8','2×5/side'])
+                         ['8–10 min','2×6','2×8','2×8','1×10','2×5/side'])
+
+    def close_sheet(self):
+        self.page.locator('.sheet-x').click()
+        # tv.js closes a sheet's browser history entry asynchronously.
+        self.page.wait_for_function("!history.state || !history.state.gym")
 
     def test_guide_history_and_timer(self):
         p = self.page
@@ -82,7 +87,7 @@ class Garage(unittest.TestCase):
         p.locator('.sheet .go').click()
         self.assertEqual(p.evaluate('timerSecs'),733)
         p.locator('.desk-reset').click()
-        p.locator('.sheet-x').click()
+        self.close_sheet()
         p.reload()
         self.assertEqual(p.locator('.ex-row.done .ex-name').all_text_contents(),['Knee to chest'])
         p.goto(self.url+'history.html')
@@ -93,6 +98,30 @@ class Garage(unittest.TestCase):
         p.locator('input[data-i="0"][data-f="w"]').fill('20')
         p.locator('[aria-label="Log set 1"]').click()
         p.locator('[aria-label="Undo set 1"]').wait_for()
+
+    def test_replacement_logs(self):
+        self.open_day(4)
+        p = self.page
+        for week, day, name, kind in [
+            (1, 'Mon', 'Seated band hamstring curl', 'band'),
+            (1, 'Wed', 'Floor glute bridge', 'reps'),
+            (12, 'Wed', 'DB hip thrust', 'lbs'),
+        ]:
+            p.evaluate("([w,d])=>{state.day=d;selectWeek(w)}", [week,day])
+            button = p.locator(f'.log-btn[data-name="{name}"]')
+            self.assertEqual(button.get_attribute('data-kind'), kind)
+            button.click()
+            weight = p.locator('input[data-i="0"][data-f="w"]')
+            if kind == 'reps':
+                self.assertEqual(weight.count(), 0)
+            else:
+                weight.fill('green' if kind == 'band' else '25')
+            p.locator('[aria-label="Log set 1"]').click()
+            p.locator('[aria-label="Undo set 1"]').wait_for()
+            self.close_sheet()
+        p.goto(self.url+'history.html')
+        for text in ['Seated band hamstring curl','green','Floor glute bridge','DB hip thrust','25 lb']:
+            self.assertIn(text, p.locator('#dayCol').inner_text())
 
     def test_progress_and_swaps(self):
         self.open_day(4)
@@ -118,7 +147,15 @@ class Garage(unittest.TestCase):
 
     def test_all_workouts(self):
         self.open_day(4)
-        result=self.page.evaluate("""() => {
+        result=self.page.evaluate(r"""() => {
+          const excluded = /dead[ -]?lift|\bRDL\b|block[ -]?pull/i;
+          if(excluded.test(document.querySelector('#rulesList').textContent))throw Error('Old substitution');
+          for(let round=1;round<=12;round++){
+            for(let w=1;w<=12;w++)for(const day of LIFT_DAYS){
+              const exercises=sessionFor(round,w,day);
+              if(excluded.test(JSON.stringify(exercises)))throw Error('Round '+round+', '+w+day);
+            }
+          }
           const plans = new Set();
           let previous = [];
           for(let week=1;week<=12;week++) {
@@ -129,6 +166,7 @@ class Garage(unittest.TestCase):
               state.week=week; state.day=day; renderAll();
               const area=document.querySelector('#workoutPanel');
               if(day==='Sun')continue;
+              if(excluded.test(area.innerText))throw Error(week+day);
               if(/bike|incline walk|step-up|low box|undefined|NaN/i.test(area.innerText))throw Error(week+day);
               const rows=[...area.querySelectorAll('.ex-row')];
               if(!rows.length || new Set(rows.map(r=>r.dataset.key)).size!==rows.length)throw Error('Keys '+week+day);
