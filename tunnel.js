@@ -333,7 +333,7 @@ function run(){
         num.innerHTML='<b>'+(COUNT-i)+'</b>';scene.lit=.55+.05*i;scene.kick=1;scene.want=2.4+i*.6;
       }]);})(i);
       plan.push([go,out]);
-      if(on&&file[2])for(i=0;i<=COUNT;i++)sound(file[2],t0+at+i*step-.3,i<COUNT?.66:.95,i*1.25,1.1);       // each has its beat three tenths into a slot of its own
+      if(on&&file[2])for(i=0;i<=COUNT;i++)sound(file[2],t0+at+i*step-.3,i<COUNT?.76:.95,i*1.25,1.1);       // each has its beat three tenths into a slot of its own
     }
     function jump(){
       var at=clock()+.45;plan=[];phase='count';
