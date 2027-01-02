@@ -1,8 +1,10 @@
 /* ══ LEHOCKY GYM: the tunnel. Music, a speech and a countdown, then straight into the workout ══
-   Every day has its own speech. Most were written for this gym around one short line from an athlete or a film; a few are
-   old speeches, or a service's own creed, from start to finish.
-   tunnel.json holds the running order and, for each speech: t its title, l every line and when it is spoken,
-   s its length, and by whose words they are. Where only part of it is theirs, n says when: the name is up for just that long. */
+   Every day has its own speech, all written for this gym. The music rises with him, stops dead, leaves him alone for the
+   last words, and then it drops. The countdown rides the drop, and go lands eight bars in.
+   tunnel.json holds the running order and, for each speech: t its title, s its length, l every line with when it is spoken
+   and how (L talking, B pushing, F shouting, S loudest, E the last words), c when everything stops, and b how long each of
+   those stretches lasts, for the music under it. A beat is: name, beats a minute, and where in its file the drop, the build
+   and the end of the build are. Rest days are quieter: old words, credited with by, over calm water. */
 (function(){
 "use strict";
 var K=Show.kit,L=window.Log,calm=K.calm,data=null,KEY='lehocky_tunnel',DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],esc=K.esc;
@@ -15,8 +17,10 @@ function where(){return L.plan+'|'+state.week+'|'+state.day;}
 function pick(){
   var rest=!Start.trainable(),list=rest?data.rest:data.train,n=heard(),base=(state.week-1)*7+DAYS.indexOf(state.day)+({hyrox:12,garage:24}[L.plan]||0);
   var id=list[(base+n*(rest?2:17))%list.length],m=rest?['calm',70,52]:data.music[(base+n)%data.music.length];
-  return {id:id,talk:data.talks[id],rest:rest,music:'tunnel/m-'+m[0],bpm:m[1],drop:m[2]};
+  return tune({id:id,talk:data.talks[id],rest:rest},m);
 }
+
+function tune(o,m){o.music='tunnel/m-'+m[0];o.bpm=m[1];o.drop=m[2];o.build=m[3];o.stop=m[4];return o;}
 
 // A speech or a song that is already on this device, for when the internet is no help
 function saved(rest,song){
@@ -25,7 +29,7 @@ function saved(rest,song){
   return list.slice(from).concat(list.slice(0,from)).reduce(function(chain,x){
     return chain.then(function(hit){
       if(hit)return hit;
-      return caches.match('sound/tunnel/'+(song?'m-'+x[0]:x)+'.mp3').then(function(r){return !r?null:song?{music:'tunnel/m-'+x[0],bpm:x[1],drop:x[2]}:{id:x,talk:data.talks[x]};});
+      return caches.match('sound/tunnel/'+(song?'m-'+x[0]:x)+'.mp3').then(function(r){return !r?null:song?tune({},x):{id:x,talk:data.talks[x]};});
     });
   },Promise.resolve(null)).catch(function(){return null;});
 }
@@ -213,7 +217,10 @@ function Scene(clock){
 }
 
 // ── One pass through it ──
-var LEAD=4.6,COUNT=10,after=null;              // after: the last tunnel's song, still playing into the workout
+var FULL=.88,LEAD=3.8,COUNT=10,LATER=3,after=null;      // LATER: bars of the drop before the count starts. after: the last tunnel's song, still playing into the workout
+// By how hard he is going: how loud the music is under him, in decibels, and the light, speed and kick of the tunnel
+var UNDER={L:-5.5,B:-2,F:1,S:1.3},PUSH={L:[.5,.6,0],B:[.56,.8,0],F:[.68,1.15,.35],S:[.85,1.8,.8]};
+function db(d){return Math.pow(10,d/20);}
 function run(){
   if(Show.busy()||document.querySelector('.stage'))return Promise.resolve();
   if(!data)return load().then(run,function(){                                  // no internet and never played before: start without it
@@ -227,7 +234,7 @@ function run(){
   K.music(true);K.audio();                                                        // both only allowed while the press still counts
   if(window.TV&&TV.on&&Show.setting('full')!==0&&TV.full)TV.full();                // only allowed while the press still counts
   return K.queue(function(){
-    var o=K.stage('tunnel','The tunnel: '+t.talk.t+'. Press any key to '+(t.rest?'stop':'skip to the countdown')),n=o.night,end=o.skip,box=o.el.querySelector('.words'),ctx=K.audio(),opened=performance.now(),on=false,t0=0,plan=[],tick=0,go=0,src=null,said=[],file=[],phase='load';
+    var o=K.stage('tunnel','The tunnel: '+t.talk.t+'. Press any key to '+(t.rest?'stop':'skip to the countdown')),n=o.night,end=o.skip,box=o.el.querySelector('.words'),ctx=K.audio(),opened=performance.now(),on=false,t0=0,plan=[],tick=0,go=0,step=120/t.bpm,said=[],file=[],phase='load';      // step: half a bar, which is one number of the count
     var mute=!ctx||Show.setting('voice')===0,awake=mute,blocked=0,used=[];
     var clock=function(){return phase==='load'?(performance.now()-opened)/1000:on?ctx.currentTime-t0:(performance.now()-t0)/1000;};
     document.dispatchEvent(new CustomEvent('gym:tunnel'));                        // keeps the screen on
@@ -245,7 +252,7 @@ function run(){
     var say=box.querySelector('.tn-say'),by=box.querySelector('.tn-by'),num=box.querySelector('.tn-num'),far=box.querySelector('.tn-crest');
     if(window.Crest)far.appendChild(Crest.mark());
     function put(html,cls){say.className='tn-say '+(cls||'');say.innerHTML=html;void say.offsetWidth;say.classList.add('in');}
-    function card(){put('<b>'+esc(t.talk.t)+'</b>'+(t.talk.by&&!t.talk.n?'<span>'+esc(t.talk.by)+'</span>':''),'card');}
+    function card(){put('<b>'+esc(t.talk.t)+'</b>'+(t.talk.by?'<span>'+esc(t.talk.by)+'</span>':''),'card');}
     function note(s,big){by.className='tn-by'+(big?' ask':'');if(by.textContent!==s)by.textContent=s;}
     card();
 
@@ -259,49 +266,79 @@ function run(){
       else end();
     };
 
-    // Sound: the music comes through the wall while he speaks, and the wall comes down during the countdown
+    // Rest days: the music comes through a wall while he speaks, and the wall comes down after
     var wall=null,vol=null;
     function song(at,offset,from){
-      src=ctx.createBufferSource();src.buffer=file[1];wall=ctx.createBiquadFilter();wall.type='lowpass';wall.Q.value=.6;wall.frequency.value=900;vol=ctx.createGain();
-      src.connect(wall);wall.connect(vol);vol.connect(K.loud());vol.gain.value=from;src.start(at,Math.max(0,offset));
+      var src=ctx.createBufferSource();src.buffer=file[1];wall=ctx.createBiquadFilter();wall.type='lowpass';wall.Q.value=.6;wall.frequency.value=900;vol=ctx.createGain();
+      src.connect(wall);wall.connect(vol);vol.connect(K.loud());vol.gain.value=from;src.start(at,Math.max(0,offset));said.push([vol,src]);
     }
     // Moves a level through [time, value] pairs. Always says where it starts: a level planned ahead can't look up what it will be by then
     function glide(p,pts){p.setValueAtTime(pts[0][1],pts[0][0]);pts.slice(1).forEach(function(q){p.exponentialRampToValueAtTime(q[1],q[0]);});}
     function hushAll(sec){
       if(!on)return;var c=ctx.currentTime;
-      [[vol,src]].concat(said).forEach(function(p){if(p[0]){p[0].gain.cancelScheduledValues(c);p[0].gain.setValueAtTime(p[0].gain.value,c);p[0].gain.linearRampToValueAtTime(0,c+sec);try{p[1].stop(c+sec+.05);}catch(e){}}});
+      said.forEach(function(p){var g=p[0].gain,v=g.value;g.cancelScheduledValues(c);g.setValueAtTime(v,c);g.linearRampToValueAtTime(0,c+sec);try{p[1].stop(c+sec+.05);}catch(e){}});
     }
     quiet=hushAll;
-    function sound(buf,at,v){var s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf;g.gain.value=v;s.connect(g);g.connect(K.loud());s.start(at);said.push([g,s]);return g;}
+    // at: on the sound clock. offset, sec: which part of the file. into: a level it shares with others
+    function sound(buf,at,v,offset,sec,into){
+      var s=ctx.createBufferSource(),g=into||ctx.createGain(),late=Math.max(0,ctx.currentTime-at);s.buffer=buf;if(!into){g.gain.value=v;g.connect(K.loud());}
+      s.connect(g);if(sec)s.start(at+late,(offset||0)+late,Math.max(.01,sec-late));else s.start(at+late,(offset||0)+late);said.push([g,s]);return g;
+    }
+    // Under him: the beat goes round until the build, and the build ends on his last shout. There it all stops and only the echo is left
+    function bed(head,cut){
+      var b=file[1],g=ctx.createGain(),long=t.stop-t.build,up=t0+cut-long,pts=[[t0+.35,-4],[t0+head-.3,-4]],r,s;g.connect(K.loud());
+      if(up>t0){
+        r=(up-t0)%t.build;s=ctx.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=0;s.loopEnd=t.build;s.connect(g);
+        s.start(t0,r?t.build-r:0);s.stop(up);said.push([g,s]);
+      }
+      sound(b,up,1,t.build,long+1.7,g);
+      t.talk.b.forEach(function(l,i,all){                                          // it swells in every gap he leaves
+        var v=UNDER[l[2]],next=all[i+1];pts.push([t0+head+l[0],v],[t0+head+l[1],v]);
+        if(next&&next[0]-l[1]>.5)pts.push([t0+head+l[1]+.25,v+4]);
+      });
+      glide(g.gain,[[t0,.0001]].concat(pts.map(function(p){return [p[0],db(p[1]-10)*FULL];})));
+    }
+    // The drop, from the top or from where the count starts. It ducks under the count, holds still for a blink, and go brings it all back
+    function drop(at,ten,offset){
+      var g=sound(file[1],t0+at,FULL,t.drop+offset).gain,a=t0+Math.max(at,ten-.08),b=t0+go,low=FULL*db(-6);
+      g.setValueAtTime(FULL,a);g.linearRampToValueAtTime(low,a+.06);
+      g.setValueAtTime(low,b-.24);g.linearRampToValueAtTime(.02,b-.2);g.setValueAtTime(.02,b-.012);g.linearRampToValueAtTime(FULL,b);
+    }
 
     function lines(at){
-      t.talk.l.forEach(function(l){plan.push([at+l[0],function(){put('<b>'+esc(l[1])+'</b>','line');}]);});
+      t.talk.l.forEach(function(l){plan.push([at+l[0],function(){
+        put('<b>'+esc(l[1])+'</b>',l[2]==='S'?'line shout':'line');
+        var p=PUSH[l[2]];if(p){scene.lit=p[0];scene.want=p[1];scene.kick=Math.max(scene.kick,p[2]);}
+      }]);});
       plan.push([at-.01,function(){note('');}]);
-      if(t.talk.by)(t.talk.n||[[0,t.talk.s]]).forEach(function(n){plan.push([at+n[0],function(){by.textContent=t.talk.by;}],[at+n[1],function(){by.textContent='';}]);});
+      if(t.talk.by)plan.push([at,function(){by.textContent=t.talk.by;}],[at+t.talk.s,function(){by.textContent='';}]);
     }
-    function countdown(at,level,tone){                                    // at: when "ten" is said, on the tunnel's own clock
-      go=at+COUNT;
-      plan.push([at-.25,function(){phase='count';say.innerHTML='';by.textContent='';o.el.classList.add('counting');scene.want=2.2;scene.dim=.5;scene.beat=function(){return clock()-at;};soon();}]);
-      for(var i=0;i<COUNT;i++)(function(i){plan.push([at+i,function(){
+    // Everything stops: the lights go out and the last words stand alone. Then the drop
+    function dark(at,hit){
+      plan.push([at,function(){o.el.classList.add('hush');scene.lit=-.3;scene.speed=scene.want=.12;scene.kick=0;scene.beat=function(){return .7;};}],[at+.45,function(){say.innerHTML='';}]);
+      plan.push([hit,function(){
+        phase='drop';say.innerHTML='';o.el.style.setProperty('--beat',step+'s');o.el.classList.remove('hush');o.el.classList.add('dropped');
+        scene.lit=1;scene.want=6;scene.speed=calm?.3:3.5;scene.kick=1;scene.beat=function(){return (clock()-hit)/step;};if(!calm){n.flash=.85;o.el.classList.add('boom');}
+        soon();
+      }]);
+      for(var q=1;q<LATER*2;q++)plan.push([hit+q*step,function(){scene.kick=.9;}]);
+    }
+    function countdown(at){                                               // at: when "ten" is said, on the tunnel's own clock. A number every half bar
+      go=at+COUNT*step;
+      plan.push([at-.12,function(){
+        phase='count';say.innerHTML='';by.textContent='';o.el.style.setProperty('--step',step+'s');o.el.classList.remove('boom','dropped','hush');o.el.classList.add('counting');
+        scene.want=2.2;scene.dim=.5;scene.beat=function(){return (clock()-at)/step;};soon();
+      }]);
+      for(var i=0;i<COUNT;i++)(function(i){plan.push([at+i*step,function(){
         num.innerHTML='<b>'+(COUNT-i)+'</b>';scene.lit=.55+.05*i;scene.kick=1;scene.want=2.4+i*.6;
       }]);})(i);
       plan.push([go,out]);
-      if(!on)return;
-      var a=t0+at,b=t0+go;
-      if(file[2]){
-        var ten=sound(file[2],a,.56).gain;ten.setValueAtTime(1,b-.03);
-        if(file[1]){ten.setValueAtTime(1,b+.4);ten.linearRampToValueAtTime(.25,b+.8);}       // "go", then the song takes over
-      }
-      if(!file[1])return;
-      glide(wall.frequency,[[a-.2,tone],[a,1300],[b-.7,12000]]);
-      glide(vol.gain,[[a-.2,level],[a,.42],[b-.7,.52],[b-.42,.02]]);
-      vol.gain.setValueAtTime(.02,b-.03);vol.gain.linearRampToValueAtTime(1,b);
-      wall.frequency.setValueAtTime(20000,b-.03);
+      if(on&&file[2])for(i=0;i<=COUNT;i++)sound(file[2],t0+at+i*step-.3,i<COUNT?.66:.95,i*1.25,1.1);       // each has its beat three tenths into a slot of its own
     }
     function jump(){
-      var c=clock(),at=c+.5;plan=[];phase='count';
-      if(on){hushAll(.25);said=[];if(file[1])song(ctx.currentTime+.05,t.drop-COUNT-.45,.34);}
-      countdown(at,.34,900);
+      var at=clock()+.45;plan=[];phase='count';
+      if(on){hushAll(.25);said=[];}
+      countdown(at);if(on&&file[1])drop(at,at,LATER*2*step);
     }
     // Go: the light takes the screen, the crest lands, the workout starts
     function soon(){                                                                // painted ahead of time, out of sight, so the go has nothing left to do but show it
@@ -312,40 +349,36 @@ function run(){
       soon();var d=box.querySelector('.n-soon');
       [].slice.call(box.children).forEach(function(e){if(e!==d)e.remove();});if(d)d.className='n-crest';
     }
-    function pound(){                                                                  // every beat, or every other one when the song is faster than two and a half a second
-      var step=60/t.bpm*(t.bpm>145?2:1);o.el.style.setProperty('--beat',step+'s');o.el.classList.add('pound');
+    function pound(){                                                                  // twice a bar, on the beat
+      o.el.style.setProperty('--beat',step+'s');o.el.classList.add('pound');
       scene.beat=function(){return (clock()-go)/step;};
       for(var q=step;q<2.6;q+=step)plan.push([go+q,function(){scene.kick=.85;}]);
     }
     function out(){
       phase='go';o.el.classList.remove('counting');crest();scene.lit=1;scene.dim=0;scene.want=5.5;if(!calm){n.flash=.85;o.el.classList.add('boom');if(on&&file[1])pound();}
-      Start.enter();tail=on&&file[1]?file[1].duration-t.drop:0;
+      Start.enter();tail=on&&file[1]?file[1].duration-t.drop-(LATER*2+COUNT)*step:0;
       plan.push([go+2.7,function(){end();}]);
     }
     function speak(){
-      var lost=!mute&&!file[0]&&!file[1],len=t.talk.s,head=Math.max(lost?3.5:1.2,LEAD-(performance.now()-opened)/1000),stop=head+len;
+      var lost=!mute&&!file[0]&&!file[1],len=t.talk.s,head=Math.max(lost?3.5:1.7,LEAD-(performance.now()-opened)/1000),stop=head+len;
       phase='talk';ctx=K.audio();on=K.live()&&!!(file[0]||file[1]);
       if(on)note('');else note(mute?'Sound is turned off in Settings':lost?"The sound didn't load. Check the Wi-Fi":'This device is keeping the sound off',true);
       t0=on?ctx.currentTime+.06:performance.now();
       far.style.transitionDuration=(stop+4)+'s';o.el.classList.add('moving');
-      scene.beat=on&&file[1]?function(){var c=clock();return (c-(t.rest?stop+1.2:go||stop+15)+0)*t.bpm/60/(t.bpm>120?2:1);}:null;
       if(!t.rest&&!hurry){
-        var ten=stop+.9;go=ten+COUNT;
-        if(on&&file[1]){song(t0,t.drop-go,.0001);var h=t0+head;glide(wall.frequency,[[t0,3000],[h-.7,3000],[h,520],[t0+stop,1700]]);glide(vol.gain,[[t0,.0001],[t0+.5,.68],[h-.7,.68],[h,.44],[t0+stop,.44]]);
-          if(file[3])sound(file[3],t0,.6);}
-        if(on&&file[0])sound(file[0],t0+head,.66);
-        lines(head);
-        plan.push([head+len*.5,function(){scene.lit=.62;scene.want=.9;}]);plan.push([head+len*.85,function(){scene.lit=.72;scene.want=1.2;}]);
-        countdown(ten,.44,1700);
+        var cut=head+t.talk.c,hit=stop+.55,ten=hit+LATER*2*step;
+        scene.beat=function(){return (clock()-cut)/step;};
+        lines(head);dark(cut,hit);countdown(ten);
+        if(on&&file[1]){bed(head,cut);drop(hit,ten,0);if(file[3])sound(file[3],t0,.6);}
+        if(on&&file[0])sound(file[0],t0+head,FULL);
       }else if(t.rest){
-        if(on&&file[1]){song(t0,t.drop-stop-1.2,.0001);wall.frequency.value=9000;glide(vol.gain,[[t0,.0001],[t0+1.6,.8],[t0+Math.max(1.7,head-.5),.8],[t0+Math.max(2,head+.1),.5],[t0+stop,.5],[t0+stop+1.6,.95]]);}
+        if(on&&file[1]){scene.beat=function(){return (clock()-stop-1.2)*t.bpm/60;};song(t0,t.drop-stop-1.2,.0001);wall.frequency.value=9000;glide(vol.gain,[[t0,.0001],[t0+1.6,.8],[t0+Math.max(1.7,head-.5),.8],[t0+Math.max(2,head+.1),.5],[t0+stop,.5],[t0+stop+1.6,.95]]);}
         if(on&&file[0])sound(file[0],t0+head,.8);
         lines(head);
         plan.push([stop+1.2,function(){phase='go';o.el.classList.add('calm-crest');crest();scene.lit=1;}]);
         plan.push([stop+7,function(){if(on&&vol){var c=ctx.currentTime,q=vol.gain.value;vol.gain.cancelScheduledValues(c);glide(vol.gain,[[c,Math.max(.0001,q)],[c+3.5,.0001]]);}end();}]);
       }else{
-        if(on&&file[1])song(t0,t.drop-COUNT-.7,.34);
-        countdown(.7,.34,900);
+        countdown(.7);if(on&&file[1])drop(.7,.7,LATER*2*step);
       }
     }
     // Every sound comes in on its own, so a slow or missing one never silences the rest
@@ -354,7 +387,7 @@ function run(){
       return K.clip(name).then(function(b){
         if(!b||file[i]||phase!=='load')return !!(b||file[i]);               // too late, or another one got here first
         file[i]=b;
-        if(p&&i)['music','bpm','drop'].forEach(function(k){t[k]=p[k];});
+        if(p&&i){['music','bpm','drop','build','stop'].forEach(function(k){t[k]=p[k];});step=120/t.bpm;}
         else if(p&&p.id!==t.id){t.id=p.id;t.talk=p.talk;card();}
         return true;
       });
@@ -367,7 +400,7 @@ function run(){
       var left=t.rest?2:4,asked=false,done=function(){left--;};
       if(mute)return K.wait(700);
       find(0).then(done,done);find(1).then(done,done);
-      if(!t.rest){take(2,'tunnel/count').then(done,done);take(3,'impact').then(done,done);}
+      if(!t.rest){take(2,'tunnel/count10').then(done,done);take(3,'impact').then(done,done);}
       K.wake(1800).then(function(y){awake=y;if(!y)blocked=performance.now();});
       return new Promise(function(ok){(function look(){
         var s=(performance.now()-opened)/1000;
@@ -410,7 +443,7 @@ function run(){
 load().then(function(){
   label();
   // The TV fetches the next one early, so it starts the moment the button is pressed
-  if(window.TV&&TV.on&&Show.setting('voice')!==0)setTimeout(function(){var t=pick();['tunnel/'+t.id,t.music,'tunnel/count'].forEach(function(f){fetch('sound/'+f+'.mp3').catch(function(){});});},4000);
+  if(window.TV&&TV.on&&Show.setting('voice')!==0)setTimeout(function(){var t=pick();['tunnel/'+t.id,t.music,'tunnel/count10'].forEach(function(f){fetch('sound/'+f+'.mp3').catch(function(){});});},4000);
 }).catch(function(){});
 window.Tunnel={run:run,label:label,pick:function(){return data&&pick();}};
 // Sent here by the phone
