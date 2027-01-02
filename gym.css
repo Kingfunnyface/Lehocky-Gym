@@ -441,19 +441,26 @@ a.drawer-btn{display:flex;align-items:center;justify-content:center;text-decorat
 .pound .n-crest{animation:pound var(--beat) var(--beat) cubic-bezier(.1,.7,.3,1) infinite}
 @keyframes pound{0%{transform:translateY(-50%) scale(1.07)}100%{transform:translateY(-50%)}}
 /* ── The tunnel: the crest waits at the far end, his words stand on the water ── */
-.tn-crest{position:absolute;left:50%;top:40%;width:44vh;height:44vh;margin:-22vh 0 0 -22vh;transform:scale(.3);transition:transform 40s cubic-bezier(.3,0,.7,1),opacity .3s!important}
+.tn-crest{--c:min(44vh,56vw);position:absolute;left:50%;top:40%;width:var(--c);height:var(--c);margin:calc(var(--c)/-2) 0 0 calc(var(--c)/-2);transform:scale(.3);transition:transform 40s cubic-bezier(.3,0,.7,1),opacity .3s!important}
 .tn-crest .crest{width:100%;height:100%}.moving .tn-crest{transform:scale(.78)}.counting .tn-crest{opacity:0}
+/* his last shout: everything goes dark. Then the drop, and the crest comes at you on the beat */
+.hush .tn-crest{opacity:0}.dropped .tn-shade{opacity:0}
+.stage.dropped .tn-crest{opacity:1;transform:scale(1.5);transition:transform .22s cubic-bezier(.15,.9,.3,1)!important}
+.dropped .tn-crest .crest{animation:hit var(--beat) cubic-bezier(.1,.7,.3,1) infinite}
+@keyframes hit{0%{transform:scale(1.12)}100%{transform:none}}
 .tn-shade{position:absolute;left:0;right:0;bottom:0;height:52%;background:linear-gradient(transparent,rgba(5,13,16,.8) 45%,#050d10)}.counting .tn-shade{opacity:0}
 .tn-say{position:absolute;left:0;right:0;bottom:12%;height:30%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 5vw;color:var(--moon)}
 .tn-say b{display:block;font-weight:900;font-stretch:118%;font-size:min(9.6vh,7.4vw);line-height:1.02;letter-spacing:-.025em;max-width:88vw;text-wrap:balance;text-shadow:0 .08em .6em #050d10}
 .tn-say span{font-weight:700;font-size:min(4.4vh,5vw);margin-top:1.6vh;color:#cdd9d4}
 .tn-say.card b{font-size:min(12vh,8.4vw)}
+.tn-say.shout b{font-size:min(13.4vh,10vw);font-stretch:125%}.tn-say.shout.in b{animation:shout .26s cubic-bezier(.1,.8,.3,1) both}
+@keyframes shout{from{opacity:0;transform:scale(1.28)}}
 .tn-say.in b,.tn-say.in span{animation:spoken .22s ease-out both}
 @keyframes spoken{from{opacity:0;transform:scale(.965)}}
 .tn-by{position:absolute;left:0;right:0;bottom:4.6%;font-weight:600;font-size:min(3.3vh,4vw);color:#a9bdb9;padding:0 1rem}
 .tn-by.ask{font-weight:800;font-size:min(4.6vh,5vw);color:var(--moon)}
 .tn-num{position:absolute;left:0;right:0;top:46%;height:0;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
-.tn-num b{font-weight:900;font-stretch:125%;font-size:min(74vh,52vw);line-height:.8;letter-spacing:-.06em;color:var(--moon);text-shadow:0 0 .12em rgba(5,13,16,.7);animation:rush 1s linear both}
+.tn-num b{font-weight:900;font-stretch:125%;font-size:min(74vh,52vw);line-height:.8;letter-spacing:-.06em;color:var(--moon);text-shadow:0 0 .12em rgba(5,13,16,.7);animation:rush var(--step,1s) linear both}
 /* a big soft shadow is slow to paint on a TV stick, and there is a new one with every line and number */
 .gl .tn-say b{text-shadow:0 .03em 0 rgba(5,13,16,.6)}.gl .tn-num b{text-shadow:none}
 .gl .tn-say b,.gl .tn-say span,.gl .tn-num b{will-change:transform,opacity}
